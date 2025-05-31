@@ -1,1 +1,1 @@
-Node.js with Express for the backend, React for the frontend, and requires an OpenAI API key for the content generation features
+Node.js + Express backend, React frontend, GenAI for content generation (OpenAI or Ollama)
