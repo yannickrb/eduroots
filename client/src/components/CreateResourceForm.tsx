@@ -90,7 +90,7 @@ export default function CreateResourceForm({ onGenerating, onGenerated }: Create
                       <SelectValue placeholder="Select Grade" />
                     </SelectTrigger>
                     <SelectContent>
-                      {Array.from({ length: 12 }, (_, i) => i + 1).map((num) => (
+                      {Array.from({ length: 7 }, (_, i) => i + 1).map((num) => (
                         <SelectItem key={num} value={String(num)}>
                           Grade {num}
                         </SelectItem>
