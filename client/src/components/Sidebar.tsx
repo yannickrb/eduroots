@@ -38,8 +38,8 @@ export default function Sidebar() {
     { href: "/", label: "Dashboard", icon: <LayoutDashboard className="text-lg mr-3" /> },
     { href: "/resources", label: "My Resources", icon: <FileText className="text-lg mr-3" /> },
     { href: "/assistant", label: "AI Assistant", icon: <MessageSquare className="text-lg mr-3" /> },
-    { href: "#", label: "CAPS Guidelines", icon: <BookOpen className="text-lg mr-3" /> },
-    { href: "#", label: "Settings", icon: <Settings className="text-lg mr-3" /> },
+    { href: "/caps-guidelines", label: "CAPS Guidelines", icon: <BookOpen className="text-lg mr-3" /> },
+    { href: "/settings", label: "Settings", icon: <Settings className="text-lg mr-3" /> },
   ];
   
   return (
