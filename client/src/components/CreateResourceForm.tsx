@@ -27,7 +27,7 @@ export default function CreateResourceForm({ onGenerating, onGenerated }: Create
       grade: "",
       subject: "",
       topic: "",
-      type: "",
+      type: undefined,
       difficulty: "intermediate",
       language: "english"
     }

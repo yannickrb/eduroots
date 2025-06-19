@@ -1,8 +1,11 @@
 import { users, resources, type User, type InsertUser, type Resource, type InsertResource } from "@shared/schema";
 import session from "express-session";
-import createMemoryStore from "memorystore";
+import connectPg from "connect-pg-simple";
+import { db } from "./db";
+import { eq } from "drizzle-orm";
+import { pool } from "./db";
 
-const MemoryStore = createMemoryStore(session);
+const PostgresSessionStore = connectPg(session);
 
 // Interface for storage operations
 export interface IStorage {
@@ -10,6 +13,7 @@ export interface IStorage {
   getUser(id: number): Promise<User | undefined>;
   getUserByUsername(username: string): Promise<User | undefined>;
   createUser(user: InsertUser): Promise<User>;
+  deleteUser(id: number): Promise<boolean>;
   
   // Resource operations
   getResources(userId: number): Promise<Resource[]>;
@@ -21,67 +25,78 @@ export interface IStorage {
   sessionStore: session.SessionStore;
 }
 
-export class MemStorage implements IStorage {
-  private users: Map<number, User>;
-  private resources: Map<number, Resource>;
+export class DatabaseStorage implements IStorage {
   public sessionStore: session.SessionStore;
-  private currentUserId: number;
-  private currentResourceId: number;
 
   constructor() {
-    this.users = new Map();
-    this.resources = new Map();
-    this.currentUserId = 1;
-    this.currentResourceId = 1;
-    this.sessionStore = new MemoryStore({
-      checkPeriod: 86400000, // prune expired entries every 24h
+    this.sessionStore = new PostgresSessionStore({ 
+      pool, 
+      createTableIfMissing: true 
     });
   }
 
-  // User operations
   async getUser(id: number): Promise<User | undefined> {
-    return this.users.get(id);
+    const [user] = await db.select().from(users).where(eq(users.id, id));
+    return user || undefined;
   }
 
   async getUserByUsername(username: string): Promise<User | undefined> {
-    return Array.from(this.users.values()).find(
-      (user) => user.username === username,
-    );
+    const [user] = await db.select().from(users).where(eq(users.username, username));
+    return user || undefined;
   }
 
   async createUser(insertUser: InsertUser): Promise<User> {
-    const id = this.currentUserId++;
-    const user: User = { ...insertUser, id };
-    this.users.set(id, user);
+    const [user] = await db
+      .insert(users)
+      .values(insertUser)
+      .returning();
     return user;
   }
 
-  // Resource operations
+  async deleteUser(id: number): Promise<boolean> {
+    try {
+      // First delete all user's resources
+      await db.delete(resources).where(eq(resources.userId, id));
+      
+      // Then delete the user
+      await db.delete(users).where(eq(users.id, id));
+      return true;
+    } catch (error) {
+      console.error('Error deleting user:', error);
+      return false;
+    }
+  }
+
   async getResources(userId: number): Promise<Resource[]> {
-    return Array.from(this.resources.values()).filter(
-      (resource) => resource.userId === userId,
-    );
+    return await db.select().from(resources).where(eq(resources.userId, userId));
   }
 
   async getResource(id: number): Promise<Resource | undefined> {
-    return this.resources.get(id);
+    const [resource] = await db.select().from(resources).where(eq(resources.id, id));
+    return resource || undefined;
   }
 
   async createResource(insertResource: InsertResource): Promise<Resource> {
-    const id = this.currentResourceId++;
-    const now = new Date();
-    const resource: Resource = { 
-      ...insertResource, 
-      id, 
-      createdAt: now
-    };
-    this.resources.set(id, resource);
+    const [resource] = await db
+      .insert(resources)
+      .values({
+        ...insertResource,
+        difficulty: insertResource.difficulty || null,
+        language: insertResource.language || null
+      })
+      .returning();
     return resource;
   }
 
   async deleteResource(id: number): Promise<boolean> {
-    return this.resources.delete(id);
+    try {
+      await db.delete(resources).where(eq(resources.id, id));
+      return true;
+    } catch (error) {
+      console.error('Error deleting resource:', error);
+      return false;
+    }
   }
 }
 
-export const storage = new MemStorage();
+export const storage = new DatabaseStorage();

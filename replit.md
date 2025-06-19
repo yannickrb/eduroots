@@ -40,9 +40,10 @@ The application follows a monorepo structure with clear separation between clien
 - **Session Management**: Express sessions with PostgreSQL session store
 
 ### Database Schema
-- **Users Table**: Stores user authentication and profile information
-- **Resources Table**: Stores generated educational content with metadata
+- **Users Table**: Stores user authentication and profile information with persistent PostgreSQL storage
+- **Resources Table**: Stores generated educational content with metadata, linked to users via foreign keys
 - **Session Store**: PostgreSQL-backed session storage for user authentication
+- **User Deletion**: Cascade deletion removes all user resources when account is deleted
 
 ## Data Flow
 
@@ -103,6 +104,9 @@ The application follows a monorepo structure with clear separation between clien
 ```
 Changelog:
 - June 19, 2025. Initial setup
+- June 19, 2025. Added persistent PostgreSQL database storage
+- June 19, 2025. Implemented user deletion functionality with cascade delete
+- June 19, 2025. Restricted subject options to English and Mathematics only
 ```
 
 ## User Preferences

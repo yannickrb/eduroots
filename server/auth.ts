@@ -126,4 +126,22 @@ export function setupAuth(app: Express) {
     const { password, ...userWithoutPassword } = req.user as SelectUser;
     res.json(userWithoutPassword);
   });
+
+  app.delete("/api/user", async (req, res, next) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    
+    try {
+      const success = await storage.deleteUser(req.user.id);
+      if (success) {
+        req.logout((err) => {
+          if (err) return next(err);
+          res.sendStatus(200);
+        });
+      } else {
+        res.status(500).json({ message: "Failed to delete user" });
+      }
+    } catch (error) {
+      next(error);
+    }
+  });
 }

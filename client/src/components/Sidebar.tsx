@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, useLocation } from "wouter";
 import { useAuth } from "@/hooks/use-auth";
 import { Button } from "@/components/ui/button";
+import DeleteUserButton from "@/components/DeleteUserButton";
 import {
   LayoutDashboard,
   FileText,
@@ -89,8 +90,8 @@ export default function Sidebar() {
             </nav>
           </div>
           
-          {/* Logout */}
-          <div className="p-4 border-t border-neutral-200">
+          {/* Logout and Delete Account */}
+          <div className="p-4 border-t border-neutral-200 space-y-2">
             <Button 
               variant="ghost" 
               className="flex items-center w-full px-3 py-2 text-sm font-medium text-neutral-700 rounded-md hover:bg-neutral-100"
@@ -100,6 +101,7 @@ export default function Sidebar() {
               <LogOut className="text-lg mr-3" />
               {logoutMutation.isPending ? "Logging out..." : "Log out"}
             </Button>
+            <DeleteUserButton />
           </div>
         </div>
       </div>
@@ -174,8 +176,8 @@ export default function Sidebar() {
               </nav>
             </div>
             
-            {/* Logout */}
-            <div className="p-4 border-t border-neutral-200">
+            {/* Logout and Delete Account */}
+            <div className="p-4 border-t border-neutral-200 space-y-2">
               <Button 
                 variant="ghost" 
                 className="flex items-center w-full px-3 py-2 text-sm font-medium text-neutral-700 rounded-md hover:bg-neutral-100"
@@ -188,6 +190,7 @@ export default function Sidebar() {
                 <LogOut className="text-lg mr-3" />
                 {logoutMutation.isPending ? "Logging out..." : "Log out"}
               </Button>
+              <DeleteUserButton />
             </div>
           </div>
         </div>
