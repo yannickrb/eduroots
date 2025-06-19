@@ -1,9 +1,10 @@
 import { Express, Request, Response, NextFunction } from "express";
 import { isAuthenticated } from "./auth";
 import { chatbotSchema } from "@shared/schema";
-import { chatbotResponse } from "./openai";
+import { chatbotResponse } from "./gen-ai";
 import { ZodError } from "zod";
 import { fromZodError } from "zod-validation-error";
+import { ChatMessage } from './types/chat';
 
 export function registerChatbotRoutes(app: Express) {
   // Route for chatbot assistant
@@ -21,13 +22,23 @@ export function registerChatbotRoutes(app: Express) {
         }
         
         // Add user message to history
-        req.session.chatHistory.push({ role: "user", content: message });
+        const userMessage: ChatMessage = { 
+          role: "user", 
+          content: message,
+          timestamp: new Date()
+        };
+        req.session.chatHistory.push(userMessage);
         
         // Get response from OpenAI
         const response = await chatbotResponse(message, req.session.chatHistory);
         
         // Add AI response to history (limit history to last 10 messages to save space)
-        req.session.chatHistory.push({ role: "assistant", content: response });
+        const assistantMessage: ChatMessage = {
+          role: "assistant",
+          content: response,
+          timestamp: new Date()
+        };
+        req.session.chatHistory.push(assistantMessage);
         if (req.session.chatHistory.length > 10) {
           req.session.chatHistory = req.session.chatHistory.slice(req.session.chatHistory.length - 10);
         }

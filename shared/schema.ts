@@ -1,4 +1,4 @@
-import { pgTable, text, serial, integer, boolean, timestamp } from "drizzle-orm/pg-core";
+import { pgTable, text, serial, integer, boolean, timestamp, jsonb } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
@@ -30,6 +30,7 @@ export const resources = pgTable("resources", {
   type: text("type").notNull(),
   difficulty: text("difficulty"),
   language: text("language").default("english"),
+  illustrations: jsonb("illustrations").default([]),
   createdAt: timestamp("created_at").defaultNow(),
 });
 
@@ -48,6 +49,12 @@ export const generateContentSchema = z.object({
   }),
   difficulty: z.string().optional(),
   language: z.string().default("english"),
+  illustrations: z.array(z.object({
+    description: z.string(),
+    context: z.string(),
+    grade_appropriateness: z.string(),
+    south_african_context: z.string()
+  })).optional(),
 });
 
 // Chatbot schema

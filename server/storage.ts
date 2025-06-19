@@ -1,4 +1,7 @@
-import { users, resources, type User, type InsertUser, type Resource, type InsertResource } from "@shared/schema";
+import { eq } from "drizzle-orm";
+import { db } from "./db";
+import { users, resources } from "@shared/schema";
+import type { User, Resource, InsertUser, InsertResource } from "@shared/schema";
 import session from "express-session";
 import createMemoryStore from "memorystore";
 
@@ -15,24 +18,17 @@ export interface IStorage {
   getResources(userId: number): Promise<Resource[]>;
   getResource(id: number): Promise<Resource | undefined>;
   createResource(resource: InsertResource): Promise<Resource>;
+  updateResource(id: number, resource: Partial<InsertResource>): Promise<Resource>;
   deleteResource(id: number): Promise<boolean>;
   
   // Session store
-  sessionStore: session.SessionStore;
+  sessionStore: session.Store;
 }
 
-export class MemStorage implements IStorage {
-  private users: Map<number, User>;
-  private resources: Map<number, Resource>;
-  public sessionStore: session.SessionStore;
-  private currentUserId: number;
-  private currentResourceId: number;
+export class PostgresStorage implements IStorage {
+  public sessionStore: session.Store;
 
   constructor() {
-    this.users = new Map();
-    this.resources = new Map();
-    this.currentUserId = 1;
-    this.currentResourceId = 1;
     this.sessionStore = new MemoryStore({
       checkPeriod: 86400000, // prune expired entries every 24h
     });
@@ -40,48 +36,47 @@ export class MemStorage implements IStorage {
 
   // User operations
   async getUser(id: number): Promise<User | undefined> {
-    return this.users.get(id);
+    const result = await db.select().from(users).where(eq(users.id, id));
+    return result[0];
   }
 
   async getUserByUsername(username: string): Promise<User | undefined> {
-    return Array.from(this.users.values()).find(
-      (user) => user.username === username,
-    );
+    const result = await db.select().from(users).where(eq(users.username, username));
+    return result[0];
   }
 
   async createUser(insertUser: InsertUser): Promise<User> {
-    const id = this.currentUserId++;
-    const user: User = { ...insertUser, id };
-    this.users.set(id, user);
-    return user;
+    const result = await db.insert(users).values(insertUser).returning();
+    return result[0];
   }
 
   // Resource operations
   async getResources(userId: number): Promise<Resource[]> {
-    return Array.from(this.resources.values()).filter(
-      (resource) => resource.userId === userId,
-    );
+    return await db.select().from(resources).where(eq(resources.userId, userId));
   }
 
   async getResource(id: number): Promise<Resource | undefined> {
-    return this.resources.get(id);
+    const result = await db.select().from(resources).where(eq(resources.id, id));
+    return result[0];
   }
 
   async createResource(insertResource: InsertResource): Promise<Resource> {
-    const id = this.currentResourceId++;
-    const now = new Date();
-    const resource: Resource = { 
-      ...insertResource, 
-      id, 
-      createdAt: now
-    };
-    this.resources.set(id, resource);
-    return resource;
+    const result = await db.insert(resources).values(insertResource).returning();
+    return result[0];
+  }
+
+  async updateResource(id: number, resource: Partial<InsertResource>): Promise<Resource> {
+    const result = await db.update(resources)
+      .set(resource)
+      .where(eq(resources.id, id))
+      .returning();
+    return result[0];
   }
 
   async deleteResource(id: number): Promise<boolean> {
-    return this.resources.delete(id);
+    const result = await db.delete(resources).where(eq(resources.id, id)).returning();
+    return result.length > 0;
   }
 }
 
-export const storage = new MemStorage();
+export const storage = new PostgresStorage();

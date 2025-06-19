@@ -1,11 +1,12 @@
+import express, { Express, Request, Response, NextFunction } from "express";
+import session from "express-session";
 import passport from "passport";
 import { Strategy as LocalStrategy } from "passport-local";
-import { Express } from "express";
-import session from "express-session";
 import { scrypt, randomBytes, timingSafeEqual } from "crypto";
 import { promisify } from "util";
 import { storage } from "./storage";
 import { User as SelectUser } from "@shared/schema";
+import { MemoryStore } from "express-session";
 
 declare global {
   namespace Express {
@@ -37,13 +38,15 @@ export function isAuthenticated(req: Express.Request, res: Express.Response, nex
 
 export function setupAuth(app: Express) {
   const sessionSettings: session.SessionOptions = {
-    secret: process.env.SESSION_SECRET || "eduRootsSecretKey",
+    secret: process.env.SESSION_SECRET || "your-secret-key",
     resave: false,
     saveUninitialized: false,
-    store: storage.sessionStore,
+    store: new MemoryStore(),
     cookie: {
-      maxAge: 24 * 60 * 60 * 1000, // 24 hours
-    }
+      secure: process.env.NODE_ENV === "production",
+      httpOnly: true,
+      maxAge: 30 * 24 * 60 * 60 * 1000, // 30 days
+    },
   };
 
   app.set("trust proxy", 1);
@@ -100,15 +103,24 @@ export function setupAuth(app: Express) {
   });
 
   app.post("/api/login", (req, res, next) => {
-    passport.authenticate("local", (err, user, info) => {
-      if (err) return next(err);
-      if (!user) return res.status(401).json({ message: "Invalid credentials" });
-      
-      req.login(user, (err) => {
-        if (err) return next(err);
-        // Don't send password to the client
-        const { password, ...userWithoutPassword } = user;
-        return res.status(200).json(userWithoutPassword);
+    passport.authenticate("local", (err: any, user: any, info: any) => {
+      if (err) {
+        return next(err);
+      }
+      if (!user) {
+        return res.status(401).json({ message: info.message });
+      }
+      req.logIn(user, (err) => {
+        if (err) {
+          return next(err);
+        }
+        // Set session expiry based on remember me
+        if (req.body.rememberMe) {
+          req.session.cookie.maxAge = 30 * 24 * 60 * 60 * 1000; // 30 days
+        } else {
+          req.session.cookie.maxAge = 24 * 60 * 60 * 1000; // 1 day
+        }
+        return res.json(user);
       });
     })(req, res, next);
   });

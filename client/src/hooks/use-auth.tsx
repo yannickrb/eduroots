@@ -17,7 +17,7 @@ type AuthContextType = {
   registerMutation: UseMutationResult<SelectUser, Error, InsertUser>;
 };
 
-type LoginData = Pick<InsertUser, "username" | "password">;
+type LoginData = Pick<InsertUser, "username" | "password"> & { rememberMe?: boolean };
 
 export const AuthContext = createContext<AuthContextType | null>(null);
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -34,7 +34,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const loginMutation = useMutation({
     mutationFn: async (credentials: LoginData) => {
       const res = await apiRequest("POST", "/api/login", credentials);
-      return await res.json();
+      const userData = await res.json();
+      
+      // Store last logged in user if remember me is checked
+      if (credentials.rememberMe) {
+        localStorage.setItem('lastLoggedInUser', JSON.stringify({
+          username: credentials.username,
+          timestamp: new Date().toISOString()
+        }));
+      }
+      
+      return userData;
     },
     onSuccess: (user: SelectUser) => {
       queryClient.setQueryData(["/api/user"], user);
@@ -79,6 +89,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     },
     onSuccess: () => {
       queryClient.setQueryData(["/api/user"], null);
+      // Clear last logged in user on logout
+      localStorage.removeItem('lastLoggedInUser');
       toast({
         title: "Logged out",
         description: "You have been successfully logged out.",

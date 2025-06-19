@@ -8,8 +8,20 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { FileText, Save, Download, Trash } from "lucide-react";
 
+interface Illustration {
+  description: string;
+  context: string;
+  teaching_purpose: string;
+  implementation_notes: string;
+  imageUrl?: string;
+}
+
+interface ResourceWithIllustrations extends Resource {
+  illustrations: Illustration[];
+}
+
 interface ResourceModalProps {
-  resource: Resource;
+  resource: ResourceWithIllustrations;
   isOpen: boolean;
   onClose: () => void;
   onDelete?: () => void;
@@ -41,12 +53,9 @@ export default function ResourceModal({ resource, isOpen, onClose, onDelete }: R
     },
   });
 
-  const formatDate = (date: Date) => {
-    return new Date(date).toLocaleDateString('en-ZA', {
-      year: 'numeric',
-      month: 'long',
-      day: 'numeric'
-    });
+  const formatDate = (date: Date | null) => {
+    if (!date) return 'Unknown date';
+    return new Date(date).toLocaleDateString();
   };
   
   return (
@@ -86,7 +95,7 @@ export default function ResourceModal({ resource, isOpen, onClose, onDelete }: R
                   <svg className="h-4 w-4 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 5h12M9 3v2m1.048 9.5A18.022 18.022 0 016.412 9m6.088 9h7M11 21l5-10 5 10M12.751 5C11.783 10.77 8.07 15.61 3 18.129" />
                   </svg>
-                  <span>Language: {resource.language.charAt(0).toUpperCase() + resource.language.slice(1)}</span>
+                  <span>Language: {resource.language ? resource.language.charAt(0).toUpperCase() + resource.language.slice(1) : 'English'}</span>
                 </div>
                 {resource.difficulty && (
                   <div className="flex items-center">
@@ -140,7 +149,44 @@ export default function ResourceModal({ resource, isOpen, onClose, onDelete }: R
               
               <TabsContent value="preview" className="flex-grow overflow-auto">
                 <div className="p-4 border rounded-md bg-white h-full overflow-y-auto">
-                  <div className="prose prose-sm max-w-none" dangerouslySetInnerHTML={{ __html: resource.content.replace(/\n/g, '<br />') }} />
+                  <div 
+                    className="prose prose-sm max-w-none" 
+                    dangerouslySetInnerHTML={{ 
+                      __html: resource.content
+                        .replace(/\n/g, '<br />')
+                        .split('<div class="illustration">')
+                        .map((part, index) => {
+                          if (index === 0) return part;
+                          
+                          const endIndex = part.indexOf('</div>');
+                          if (endIndex === -1) return part;
+                          
+                          const illustrationContent = part.substring(0, endIndex);
+                          const remainingContent = part.substring(endIndex + 6);
+                          
+                          const imgMatch = illustrationContent.match(/<img src="([^"]+)"[^>]*>/);
+                          const captionMatch = illustrationContent.match(/<div class="illustration-caption">([^<]*)<\/div>/);
+                          
+                          if (imgMatch && captionMatch) {
+                            return `
+                              <div class="my-8 p-4 bg-neutral-50 rounded-lg">
+                                <img 
+                                  src="${imgMatch[1]}" 
+                                  alt="Illustration" 
+                                  class="w-full h-auto rounded-lg shadow-sm mb-4"
+                                />
+                                <div class="text-sm text-neutral-600">
+                                  ${captionMatch[1]}
+                                </div>
+                              </div>
+                            ` + remainingContent;
+                          }
+                          
+                          return part;
+                        })
+                        .join('')
+                    }} 
+                  />
                 </div>
               </TabsContent>
               

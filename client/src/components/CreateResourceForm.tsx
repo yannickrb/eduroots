@@ -4,13 +4,17 @@ import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
-import { Wand2 } from "lucide-react";
+import { Wand2, Check, ChevronsUpDown } from "lucide-react";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { generateContentSchema, GenerateContentInput, Resource } from "@shared/schema";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
+import { cn } from "@/lib/utils";
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem } from "@/components/ui/command";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { useAuth } from "@/hooks/use-auth";
 
 interface CreateResourceFormProps {
   onGenerating?: () => void;
@@ -20,19 +24,58 @@ interface CreateResourceFormProps {
 export default function CreateResourceForm({ onGenerating, onGenerated }: CreateResourceFormProps) {
   const { toast } = useToast();
   const [isLoading, setIsLoading] = useState(false);
+  const { user } = useAuth();
   
-  const { handleSubmit, control, formState: { errors } } = useForm<GenerateContentInput>({
+  // Get the first grade from the user's role (e.g., "Grade 7,8,9" -> "7")
+  const defaultGrade = user?.role?.split(',')[0]?.replace('Grade ', '') || '';
+  
+  const { handleSubmit, control, watch, formState: { errors } } = useForm<GenerateContentInput>({
     resolver: zodResolver(generateContentSchema),
     defaultValues: {
-      grade: "",
+      grade: defaultGrade,
       subject: "",
       topic: "",
-      type: "",
+      type: "lesson",
       difficulty: "intermediate",
       language: "english"
     }
   });
   
+  const selectedGrade = watch("grade");
+  const selectedSubject = watch("subject");
+
+  // Fetch topics based on grade and subject
+  const { data: topics = [], isLoading: isLoadingTopics } = useQuery({
+    queryKey: ['topics', selectedGrade, selectedSubject],
+    queryFn: async () => {
+      if (!selectedGrade || !selectedSubject) {
+        console.log('Missing grade or subject:', { grade: selectedGrade, subject: selectedSubject });
+        return [];
+      }
+      
+      const url = `/api/content/topics?grade=${encodeURIComponent(selectedGrade)}&subject=${encodeURIComponent(selectedSubject)}`;
+      console.log('Fetching topics from URL:', url);
+      
+      try {
+        const res = await apiRequest('GET', url);
+        console.log('Response status:', res.status);
+        const data = await res.json();
+        console.log('Received topics data:', data);
+        
+        if (!Array.isArray(data)) {
+          console.error('Invalid response format:', data);
+          return [];
+        }
+        
+        return data;
+      } catch (error) {
+        console.error('Error fetching topics:', error);
+        return [];
+      }
+    },
+    enabled: !!selectedGrade && !!selectedSubject
+  });
+
   // Mutation to generate and save content
   const generateMutation = useMutation({
     mutationFn: async (data: GenerateContentInput) => {
@@ -59,6 +102,10 @@ export default function CreateResourceForm({ onGenerating, onGenerated }: Create
       setIsLoading(false);
     }
   });
+  
+  const [difficulty, setDifficulty] = useState<string>('medium');
+  const [language, setLanguage] = useState<string>('en');
+  const [enableIllustrations, setEnableIllustrations] = useState<boolean>(false);
   
   const onSubmit = (data: GenerateContentInput) => {
     setIsLoading(true);
@@ -120,12 +167,8 @@ export default function CreateResourceForm({ onGenerating, onGenerated }: Create
                     <SelectContent>
                       <SelectItem value="mathematics">Mathematics</SelectItem>
                       <SelectItem value="english">English</SelectItem>
-                      <SelectItem value="afrikaans">Afrikaans</SelectItem>
                       <SelectItem value="life-science">Life Sciences</SelectItem>
                       <SelectItem value="physical-science">Physical Sciences</SelectItem>
-                      <SelectItem value="geography">Geography</SelectItem>
-                      <SelectItem value="history">History</SelectItem>
-                      <SelectItem value="life-orientation">Life Orientation</SelectItem>
                     </SelectContent>
                   </Select>
                 )}
@@ -141,10 +184,51 @@ export default function CreateResourceForm({ onGenerating, onGenerated }: Create
                 name="topic"
                 control={control}
                 render={({ field }) => (
-                  <Input 
-                    {...field}
-                    placeholder="e.g. Fractions, Photosynthesis, Adjectives" 
-                  />
+                  <Popover>
+                    <PopoverTrigger asChild>
+                      <Button
+                        variant="outline"
+                        role="combobox"
+                        className={cn(
+                          "w-full justify-between",
+                          !field.value && "text-muted-foreground"
+                        )}
+                        disabled={!selectedGrade || !selectedSubject || isLoadingTopics}
+                      >
+                        {isLoadingTopics ? "Loading topics..." : field.value || "Select or type a topic"}
+                        <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-full p-0">
+                      <Command>
+                        <CommandInput placeholder="Search or type a topic..." />
+                        <CommandEmpty>No topic found.</CommandEmpty>
+                        <CommandGroup>
+                          {topics.length === 0 ? (
+                            <CommandItem disabled>No topics available</CommandItem>
+                          ) : (
+                            topics.map((topic: string) => (
+                              <CommandItem
+                                key={topic}
+                                value={topic}
+                                onSelect={() => {
+                                  field.onChange(topic);
+                                }}
+                              >
+                                <Check
+                                  className={cn(
+                                    "mr-2 h-4 w-4",
+                                    field.value === topic ? "opacity-100" : "opacity-0"
+                                  )}
+                                />
+                                {topic}
+                              </CommandItem>
+                            ))
+                          )}
+                        </CommandGroup>
+                      </Command>
+                    </PopoverContent>
+                  </Popover>
                 )}
               />
               {errors.topic && (
@@ -226,6 +310,18 @@ export default function CreateResourceForm({ onGenerating, onGenerated }: Create
                 )}
               />
             </div>
+          </div>
+          
+          <div className="mb-4">
+            <label className="flex items-center space-x-2">
+              <input
+                type="checkbox"
+                checked={enableIllustrations}
+                onChange={(e) => setEnableIllustrations(e.target.checked)}
+                className="form-checkbox h-5 w-5 text-blue-600"
+              />
+              <span className="text-gray-700">Enable illustrations (may increase generation time)</span>
+            </label>
           </div>
           
           <div>

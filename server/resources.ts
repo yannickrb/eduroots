@@ -98,7 +98,7 @@ export function registerResourceRoutes(app: Express) {
   );
 
   // Export a resource as PDF or DOCX
-  app.post(
+  app.get(
     "/api/resources/:id/export",
     isAuthenticated,
     async (req: Request, res: Response, next: NextFunction) => {
@@ -108,7 +108,7 @@ export function registerResourceRoutes(app: Express) {
           return res.status(400).json({ message: "Invalid resource ID" });
         }
 
-        const format = req.body.format;
+        const format = req.query.format as string;
         if (!format || (format !== "pdf" && format !== "docx")) {
           return res.status(400).json({ message: "Invalid format. Must be 'pdf' or 'docx'" });
         }
@@ -137,6 +137,7 @@ export function registerResourceRoutes(app: Express) {
           res.status(200).send(docxBuffer);
         }
       } catch (error) {
+        console.error("Error exporting resource:", error);
         next(error);
       }
     }

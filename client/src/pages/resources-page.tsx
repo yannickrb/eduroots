@@ -3,14 +3,25 @@ import { useAuth } from "@/hooks/use-auth";
 import Sidebar from "@/components/Sidebar";
 import ResourceCard from "@/components/ResourceCard";
 import ResourceModal from "@/components/ResourceModal";
-import { useQuery, useMutation } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Resource } from "@shared/schema";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { Loader2, Search } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+
+interface Illustration {
+  description: string;
+  context: string;
+  teaching_purpose: string;
+  implementation_notes: string;
+}
+
+interface ResourceWithIllustrations extends Resource {
+  illustrations: Illustration[];
+}
 
 export default function ResourcesPage() {
   const { user } = useAuth();
@@ -21,6 +32,7 @@ export default function ResourcesPage() {
   const [typeFilter, setTypeFilter] = useState<string>("");
   const [gradeFilter, setGradeFilter] = useState<string>("");
   const [subjectFilter, setSubjectFilter] = useState<string>("");
+  const queryClient = useQueryClient();
   
   // Fetch user's resources
   const { data: resources = [], isLoading: resourcesLoading } = useQuery<Resource[]>({
@@ -64,15 +76,36 @@ export default function ResourcesPage() {
   });
 
   // Get unique values for filters
-  const resourceTypes = [...new Set(resources.map(r => r.type))];
-  const grades = [...new Set(resources.map(r => r.grade))];
-  const subjects = [...new Set(resources.map(r => r.subject))];
+  const resourceTypes = Array.from(new Set(resources.map(r => r.type)));
+  const grades = Array.from(new Set(resources.map(r => r.grade)));
+  const subjects = Array.from(new Set(resources.map(r => r.subject)));
 
   // Handle resource deletion
   const handleDeleteResource = (id: number) => {
     if (confirm("Are you sure you want to delete this resource?")) {
       deleteResourceMutation.mutate(id);
     }
+  };
+
+  // Add a function to fetch full resource
+  const fetchResourceById = async (id: number): Promise<ResourceWithIllustrations> => {
+    const res = await apiRequest("GET", `/api/resources/${id}`);
+    const data: any = await res.json();
+    // Destructure and explicitly type all fields
+    return {
+      id: data.id,
+      userId: data.userId,
+      title: data.title,
+      content: data.content,
+      grade: data.grade,
+      subject: data.subject,
+      topic: data.topic,
+      type: data.type,
+      difficulty: data.difficulty,
+      language: data.language,
+      createdAt: data.createdAt,
+      illustrations: Array.isArray(data.illustrations) ? (data.illustrations as Illustration[]) : [],
+    };
   };
 
   return (
@@ -175,8 +208,9 @@ export default function ResourcesPage() {
                     <ResourceCard 
                       key={resource.id} 
                       resource={resource} 
-                      onView={() => {
-                        setSelectedResource(resource);
+                      onView={async () => {
+                        const fullResource = await fetchResourceById(resource.id);
+                        setSelectedResource(fullResource);
                         setIsModalOpen(true);
                       }}
                       onDelete={() => handleDeleteResource(resource.id)}

@@ -10,17 +10,20 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { TreePalm } from "lucide-react";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Checkbox } from "@/components/ui/checkbox";
 
 const loginSchema = z.object({
   username: z.string().min(1, "Username is required"),
   password: z.string().min(1, "Password is required"),
+  rememberMe: z.boolean().default(false),
 });
 
 const registerSchema = z.object({
   username: z.string().min(3, "Username must be at least 3 characters"),
   password: z.string().min(6, "Password must be at least 6 characters"),
   name: z.string().min(1, "Full name is required"),
-  role: z.string().min(1, "Role is required"),
+  grades: z.array(z.string()).min(1, "At least one grade must be selected"),
 });
 
 type LoginFormData = z.infer<typeof loginSchema>;
@@ -52,7 +55,7 @@ export default function AuthPage() {
       username: "",
       password: "",
       name: "",
-      role: "",
+      grades: [],
     },
   });
 
@@ -61,7 +64,12 @@ export default function AuthPage() {
   };
 
   const handleRegister = (data: RegisterFormData) => {
-    registerMutation.mutate(data);
+    // Add the role as 'teacher' and join grades with commas
+    registerMutation.mutate({
+      ...data,
+      role: 'teacher',
+      grades: data.grades.join(','),
+    });
   };
 
   return (
@@ -112,6 +120,17 @@ export default function AuthPage() {
                       {loginForm.formState.errors.password && (
                         <p className="text-sm text-red-500">{loginForm.formState.errors.password.message}</p>
                       )}
+                    </div>
+                    <div className="flex items-center space-x-2">
+                      <input
+                        type="checkbox"
+                        id="rememberMe"
+                        className="h-4 w-4 rounded border-neutral-300 text-primary focus:ring-primary"
+                        {...loginForm.register("rememberMe")}
+                      />
+                      <Label htmlFor="rememberMe" className="text-sm text-neutral-600">
+                        Remember me
+                      </Label>
                     </div>
                   </CardContent>
                   <CardFooter>
@@ -171,15 +190,33 @@ export default function AuthPage() {
                       )}
                     </div>
                     <div className="space-y-2">
-                      <Label htmlFor="role">Role</Label>
-                      <Input 
-                        id="role" 
-                        type="text" 
-                        placeholder="e.g. Grade 7 Teacher"
-                        {...registerForm.register("role")}
-                      />
-                      {registerForm.formState.errors.role && (
-                        <p className="text-sm text-red-500">{registerForm.formState.errors.role.message}</p>
+                      <Label>Grades You Teach</Label>
+                      <div className="grid grid-cols-2 gap-2">
+                        {Array.from({ length: 12 }, (_, i) => i + 1).map((grade) => (
+                          <div key={grade} className="flex items-center space-x-2">
+                            <Checkbox
+                              id={`grade-${grade}`}
+                              checked={registerForm.watch("grades").includes(String(grade))}
+                              onCheckedChange={(checked) => {
+                                const currentGrades = registerForm.getValues("grades");
+                                if (checked) {
+                                  registerForm.setValue("grades", [...currentGrades, String(grade)]);
+                                } else {
+                                  registerForm.setValue(
+                                    "grades",
+                                    currentGrades.filter((g) => g !== String(grade))
+                                  );
+                                }
+                              }}
+                            />
+                            <Label htmlFor={`grade-${grade}`} className="text-sm">
+                              Grade {grade}
+                            </Label>
+                          </div>
+                        ))}
+                      </div>
+                      {registerForm.formState.errors.grades && (
+                        <p className="text-sm text-red-500">{registerForm.formState.errors.grades.message}</p>
                       )}
                     </div>
                   </CardContent>
@@ -189,7 +226,7 @@ export default function AuthPage() {
                       className="w-full"
                       disabled={registerMutation.isPending}
                     >
-                      {registerMutation.isPending ? "Creating account..." : "Register"}
+                      {registerMutation.isPending ? "Creating account..." : "Create account"}
                     </Button>
                   </CardFooter>
                 </form>
