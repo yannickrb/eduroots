@@ -106,6 +106,14 @@ export function setupAuth(app: Express) {
       
       req.login(user, (err) => {
         if (err) return next(err);
+        
+        // If "Remember Me" is checked, extend session duration
+        if (req.body.rememberMe) {
+          req.session.cookie.maxAge = 30 * 24 * 60 * 60 * 1000; // 30 days
+        } else {
+          req.session.cookie.maxAge = 24 * 60 * 60 * 1000; // 24 hours (default)
+        }
+        
         // Don't send password to the client
         const { password, ...userWithoutPassword } = user;
         return res.status(200).json(userWithoutPassword);
