@@ -120,12 +120,6 @@ export default function CreateResourceForm({ onGenerating, onGenerated }: Create
                     <SelectContent>
                       <SelectItem value="mathematics">Mathematics</SelectItem>
                       <SelectItem value="english">English</SelectItem>
-                      <SelectItem value="afrikaans">Afrikaans</SelectItem>
-                      <SelectItem value="life-science">Life Sciences</SelectItem>
-                      <SelectItem value="physical-science">Physical Sciences</SelectItem>
-                      <SelectItem value="geography">Geography</SelectItem>
-                      <SelectItem value="history">History</SelectItem>
-                      <SelectItem value="life-orientation">Life Orientation</SelectItem>
                     </SelectContent>
                   </Select>
                 )}
