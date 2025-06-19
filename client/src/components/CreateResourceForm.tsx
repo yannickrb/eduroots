@@ -207,22 +207,25 @@ export default function CreateResourceForm({ onGenerating, onGenerated }: Create
                 name="language"
                 control={control}
                 render={({ field }) => (
-                  <Select
-                    onValueChange={field.onChange}
-                    value={field.value}
-                  >
-                    <SelectTrigger>
-                      <SelectValue placeholder="Select Language" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="english">English</SelectItem>
-                      <SelectItem value="afrikaans">Afrikaans</SelectItem>
-                      <SelectItem value="zulu">isiZulu</SelectItem>
-                      <SelectItem value="xhosa">isiXhosa</SelectItem>
-                      <SelectItem value="sotho">Sesotho</SelectItem>
-                      <SelectItem value="tswana">Setswana</SelectItem>
-                    </SelectContent>
-                  </Select>
+                  <div className="space-y-1">
+                    <Select
+                      onValueChange={field.onChange}
+                      value={field.value}
+                    >
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select Language" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="english">English</SelectItem>
+                        <SelectItem value="afrikaans">Afrikaans</SelectItem>
+                        <SelectItem value="zulu">isiZulu</SelectItem>
+                        <SelectItem value="xhosa">isiXhosa</SelectItem>
+                        <SelectItem value="sotho">Sesotho</SelectItem>
+                        <SelectItem value="tswana">Setswana</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  <p className="text-sm text-gray-500">Note: Currently, only English works for proof-of-concept.</p>
+                  </div>
                 )}
               />
             </div>
