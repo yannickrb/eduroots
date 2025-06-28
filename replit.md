@@ -113,6 +113,7 @@ Changelog:
 - June 28, 2025. Implemented comprehensive rate limiting for OpenAI API calls with multi-tier limits (per-minute, per-hour, per-day) and real-time UI warnings
 - June 28, 2025. Implemented two-role user system: Teacher and Administrator roles with grade-level selection for teachers, enhanced registration form with role-specific validation, updated sidebar to display formatted role titles with grades
 - June 28, 2025. Added user profile editing functionality: Teachers can modify their grade assignments, profile information (name, school, subject), renamed Department to Subject throughout interface, removed High Quality Generation option to ensure cost-effective AI usage
+- June 28, 2025. Fixed grade selector functionality in Settings page: resolved state management conflicts causing checkbox selections to revert, implemented proper state initialization and persistence, restricted grade levels to R-7 only
 ```
 
 ## User Preferences
