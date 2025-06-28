@@ -228,7 +228,13 @@ export default function SettingsPage() {
                             <Button
                               variant="outline"
                               size="sm"
-                              onClick={() => setIsEditingGrades(!isEditingGrades)}
+                              onClick={() => {
+                                if (!isEditingGrades) {
+                                  // Initialize selected grades with current user grades when starting to edit
+                                  setSelectedGrades(userGrades);
+                                }
+                                setIsEditingGrades(!isEditingGrades);
+                              }}
                               className="text-xs"
                             >
                               {isEditingGrades ? (
@@ -262,10 +268,19 @@ export default function SettingsPage() {
                                           id={`grade-${grade}`}
                                           checked={selectedGrades.includes(grade)}
                                           onCheckedChange={(checked) => {
+                                            console.log('Grade toggle:', grade, 'checked:', checked, 'current selectedGrades:', selectedGrades);
                                             if (checked) {
-                                              setSelectedGrades(prev => [...prev, grade]);
+                                              setSelectedGrades(prev => {
+                                                const newGrades = [...prev, grade];
+                                                console.log('Adding grade, new selectedGrades:', newGrades);
+                                                return newGrades;
+                                              });
                                             } else {
-                                              setSelectedGrades(prev => prev.filter(g => g !== grade));
+                                              setSelectedGrades(prev => {
+                                                const newGrades = prev.filter(g => g !== grade);
+                                                console.log('Removing grade, new selectedGrades:', newGrades);
+                                                return newGrades;
+                                              });
                                             }
                                           }}
                                         />
@@ -289,7 +304,7 @@ export default function SettingsPage() {
                                       variant="outline"
                                       onClick={() => {
                                         setIsEditingGrades(false);
-                                        setSelectedGrades(userGrades);
+                                        setSelectedGrades([...userGrades]); // Reset to original grades
                                       }}
                                     >
                                       Cancel
