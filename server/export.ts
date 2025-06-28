@@ -5,8 +5,18 @@ import { Document, Packer, Paragraph, HeadingLevel, TextRun } from "docx";
 // Generate a PDF document from a resource (HTML-based fallback)
 export async function generatePdfDocument(resource: Resource): Promise<Buffer> {
   try {
+    // Clean markdown formatting first
+    const cleanContent = resource.content
+      .replace(/#{1,6}\s*/g, '')  // Remove markdown headers
+      .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')  // Convert bold markdown to HTML
+      .replace(/\*(.*?)\*/g, '<em>$1</em>')  // Convert italic markdown to HTML
+      .replace(/`(.*?)`/g, '<code>$1</code>')  // Convert inline code
+      .replace(/^\s*[-*+]\s+/gm, '• ')  // Convert markdown lists to bullet points
+      .replace(/^\s*\d+\.\s+/gm, '')  // Remove numbered list formatting
+      .trim();
+
     // Format content with proper line breaks and spacing
-    const formattedContent = resource.content
+    const formattedContent = cleanContent
       .replace(/\n\n/g, '</p><p>')  // Double line breaks become paragraph breaks
       .replace(/\n/g, '<br>')       // Single line breaks become <br> tags
       .replace(/^\s*/, '<p>')       // Start with paragraph
@@ -111,8 +121,18 @@ export async function generatePdfDocument(resource: Resource): Promise<Buffer> {
 // Generate a Word document from a resource
 export async function generateWordDocument(resource: Resource): Promise<Buffer> {
   try {
-    // Split content into paragraphs and format properly
-    const contentParagraphs = resource.content
+    // Clean markdown formatting and split content into paragraphs
+    const cleanContent = resource.content
+      .replace(/#{1,6}\s*/g, '')  // Remove markdown headers (# ## ### etc)
+      .replace(/\*\*(.*?)\*\*/g, '$1')  // Remove bold markdown
+      .replace(/\*(.*?)\*/g, '$1')  // Remove italic markdown
+      .replace(/`(.*?)`/g, '$1')  // Remove inline code
+      .replace(/```[\s\S]*?```/g, '')  // Remove code blocks
+      .replace(/^\s*[-*+]\s+/gm, '• ')  // Convert markdown lists to bullet points
+      .replace(/^\s*\d+\.\s+/gm, '')  // Remove numbered list formatting
+      .trim();
+
+    const contentParagraphs = cleanContent
       .split('\n\n')  // Split on double line breaks for paragraphs
       .filter(para => para.trim().length > 0)  // Remove empty paragraphs
       .map(para => para.trim());  // Clean up whitespace

@@ -97,7 +97,52 @@ export function registerResourceRoutes(app: Express) {
     }
   );
 
-  // Export a resource as PDF or DOCX
+  // Export a resource as PDF or DOCX (GET route for direct downloads)
+  app.get(
+    "/api/resources/:id/export",
+    isAuthenticated,
+    async (req: Request, res: Response, next: NextFunction) => {
+      try {
+        const resourceId = parseInt(req.params.id);
+        if (isNaN(resourceId)) {
+          return res.status(400).json({ message: "Invalid resource ID" });
+        }
+
+        const format = req.query.format as string;
+        if (!format || (format !== "pdf" && format !== "docx")) {
+          return res.status(400).json({ message: "Invalid format. Must be 'pdf' or 'docx'" });
+        }
+
+        const resource = await storage.getResource(resourceId);
+        
+        if (!resource) {
+          return res.status(404).json({ message: "Resource not found" });
+        }
+        
+        // Check if the resource belongs to the current user
+        if (resource.userId !== req.user!.id) {
+          return res.status(403).json({ message: "You don't have permission to export this resource" });
+        }
+        
+        // Generate the document based on the requested format
+        if (format === "pdf") {
+          const htmlBuffer = await generatePdfDocument(resource);
+          res.setHeader("Content-Type", "text/html");
+          res.setHeader("Content-Disposition", `attachment; filename="${encodeURIComponent(resource.title)}.html"`);
+          res.status(200).send(htmlBuffer);
+        } else {
+          const docxBuffer = await generateWordDocument(resource);
+          res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.wordprocessingml.document");
+          res.setHeader("Content-Disposition", `attachment; filename="${encodeURIComponent(resource.title)}.docx"`);
+          res.status(200).send(docxBuffer);
+        }
+      } catch (error) {
+        next(error);
+      }
+    }
+  );
+
+  // Export a resource as PDF or DOCX (POST route for backward compatibility)
   app.post(
     "/api/resources/:id/export",
     isAuthenticated,
@@ -128,12 +173,12 @@ export function registerResourceRoutes(app: Express) {
         if (format === "pdf") {
           const htmlBuffer = await generatePdfDocument(resource);
           res.setHeader("Content-Type", "text/html");
-          res.setHeader("Content-Disposition", `attachment; filename=${encodeURIComponent(resource.title)}.html`);
+          res.setHeader("Content-Disposition", `attachment; filename="${encodeURIComponent(resource.title)}.html"`);
           res.status(200).send(htmlBuffer);
         } else {
           const docxBuffer = await generateWordDocument(resource);
           res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.wordprocessingml.document");
-          res.setHeader("Content-Disposition", `attachment; filename=${encodeURIComponent(resource.title)}.docx`);
+          res.setHeader("Content-Disposition", `attachment; filename="${encodeURIComponent(resource.title)}.docx"`);
           res.status(200).send(docxBuffer);
         }
       } catch (error) {
