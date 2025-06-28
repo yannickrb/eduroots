@@ -24,7 +24,7 @@ export const users = pgTable("users", {
 
 // Grade levels available in the system
 export const GRADE_LEVELS = [
-  "R", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"
+  "R", "1", "2", "3", "4", "5", "6", "7"
 ] as const;
 
 export type GradeLevel = typeof GRADE_LEVELS[number];
