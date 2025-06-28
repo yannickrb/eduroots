@@ -97,7 +97,18 @@ export default function CreateResourceForm({ onGenerating, onGenerated }: Create
   // Get available topics based on selected grade and subject
   const availableTopics = useMemo(() => {
     if (!selectedGrade || !selectedSubject) return [];
-    return getTopicNames(selectedGrade, selectedSubject);
+    
+    // Map subject values to proper case for CAPS lookup
+    const subjectMap: { [key: string]: string } = {
+      'english': 'English',
+      'mathematics': 'Mathematics'
+    };
+    
+    const mappedSubject = subjectMap[selectedSubject.toLowerCase()] || selectedSubject;
+    const topics = getTopicNames(selectedGrade, mappedSubject);
+    
+    console.log('Topic lookup:', { selectedGrade, selectedSubject, mappedSubject, topicsFound: topics.length });
+    return topics;
   }, [selectedGrade, selectedSubject]);
   
   const { handleSubmit, control, formState: { errors } } = useForm<GenerateContentInput>({
@@ -309,7 +320,7 @@ export default function CreateResourceForm({ onGenerating, onGenerated }: Create
                           ) : (
                             <CommandEmpty>
                               {selectedGrade && selectedSubject
-                                ? "No CAPS topics available. You can type a custom topic."
+                                ? "Type a custom topic above"
                                 : "Select Grade and Subject first to see CAPS topics."}
                             </CommandEmpty>
                           )}

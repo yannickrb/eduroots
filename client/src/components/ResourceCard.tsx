@@ -32,17 +32,21 @@ export default function ResourceCard({ resource, onView, onDelete, showDeleteBut
   // Format date
   const formatDate = (date: Date | null) => {
     if (!date) return "N/A";
-    const now = new Date();
-    const resourceDate = new Date(date);
-    const diffTime = Math.abs(now.getTime() - resourceDate.getTime());
-    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-    
-    if (diffDays === 1) {
-      return "Created yesterday";
-    } else if (diffDays < 7) {
-      return `Created ${diffDays} days ago`;
-    } else {
-      return `Created on ${resourceDate.toLocaleDateString()}`;
+    try {
+      const now = new Date();
+      const resourceDate = new Date(date);
+      const diffTime = Math.abs(now.getTime() - resourceDate.getTime());
+      const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+      
+      if (diffDays === 1) {
+        return "Created yesterday";
+      } else if (diffDays < 7) {
+        return `Created ${diffDays} days ago`;
+      } else {
+        return `Created on ${resourceDate.toLocaleDateString()}`;
+      }
+    } catch (error) {
+      return "N/A";
     }
   };
 
