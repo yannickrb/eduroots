@@ -18,9 +18,9 @@ export default function ResourcesPage() {
   const [selectedResource, setSelectedResource] = useState<Resource | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
-  const [typeFilter, setTypeFilter] = useState<string>("");
-  const [gradeFilter, setGradeFilter] = useState<string>("");
-  const [subjectFilter, setSubjectFilter] = useState<string>("");
+  const [typeFilter, setTypeFilter] = useState<string | undefined>(undefined);
+  const [gradeFilter, setGradeFilter] = useState<string | undefined>(undefined);
+  const [subjectFilter, setSubjectFilter] = useState<string | undefined>(undefined);
   
   // Fetch user's resources
   const { data: resources = [], isLoading: resourcesLoading } = useQuery<Resource[]>({
@@ -56,17 +56,23 @@ export default function ResourcesPage() {
       resource.subject.toLowerCase().includes(searchTerm.toLowerCase()) ||
       resource.topic.toLowerCase().includes(searchTerm.toLowerCase());
     
-    const matchesType = typeFilter === "" || resource.type === typeFilter;
-    const matchesGrade = gradeFilter === "" || resource.grade === gradeFilter;
-    const matchesSubject = subjectFilter === "" || resource.subject === subjectFilter;
+    const matchesType = !typeFilter || typeFilter === "all-types" || resource.type === typeFilter;
+    const matchesGrade = !gradeFilter || gradeFilter === "all-grades" || resource.grade === gradeFilter;
+    const matchesSubject = !subjectFilter || subjectFilter === "all-subjects" || resource.subject === subjectFilter;
     
     return matchesSearch && matchesType && matchesGrade && matchesSubject;
   });
 
   // Get unique values for filters
-  const resourceTypes = [...new Set(resources.map(r => r.type))];
-  const grades = [...new Set(resources.map(r => r.grade))];
-  const subjects = [...new Set(resources.map(r => r.subject))];
+  const resourceTypes: string[] = [];
+  const grades: string[] = [];
+  const subjects: string[] = [];
+  
+  resources.forEach(r => {
+    if (!resourceTypes.includes(r.type)) resourceTypes.push(r.type);
+    if (!grades.includes(r.grade)) grades.push(r.grade);
+    if (!subjects.includes(r.subject)) subjects.push(r.subject);
+  });
 
   // Handle resource deletion
   const handleDeleteResource = (id: number) => {
@@ -113,7 +119,7 @@ export default function ResourcesPage() {
                         <SelectValue placeholder="Resource Type" />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="">All Types</SelectItem>
+                        <SelectItem value="all-types">All Types</SelectItem>
                         {resourceTypes.map(type => (
                           <SelectItem key={type} value={type}>
                             {type.charAt(0).toUpperCase() + type.slice(1)}
@@ -127,7 +133,7 @@ export default function ResourcesPage() {
                         <SelectValue placeholder="Grade" />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="">All Grades</SelectItem>
+                        <SelectItem value="all-grades">All Grades</SelectItem>
                         {grades.map(grade => (
                           <SelectItem key={grade} value={grade}>Grade {grade}</SelectItem>
                         ))}
@@ -139,7 +145,7 @@ export default function ResourcesPage() {
                         <SelectValue placeholder="Subject" />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="">All Subjects</SelectItem>
+                        <SelectItem value="all-subjects">All Subjects</SelectItem>
                         {subjects.map(subject => (
                           <SelectItem key={subject} value={subject}>{subject}</SelectItem>
                         ))}
@@ -151,9 +157,9 @@ export default function ResourcesPage() {
                         variant="ghost"
                         onClick={() => {
                           setSearchTerm("");
-                          setTypeFilter("");
-                          setGradeFilter("");
-                          setSubjectFilter("");
+                          setTypeFilter(undefined);
+                          setGradeFilter(undefined);
+                          setSubjectFilter(undefined);
                         }}
                       >
                         Clear Filters
