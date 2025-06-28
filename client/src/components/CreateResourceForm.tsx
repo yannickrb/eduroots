@@ -50,10 +50,21 @@ export default function CreateResourceForm({ onGenerating, onGenerated }: Create
       }
       setIsLoading(false);
     },
-    onError: (error: Error) => {
+    onError: (error: any) => {
+      let title = "Generation failed";
+      let description = error.message;
+      
+      // Handle rate limit errors specifically
+      if (error.status === 429) {
+        title = "Rate limit reached";
+        if (error.data?.type === "content_generation") {
+          description = error.data.message || "You've reached your resource generation limit. Please wait before trying again.";
+        }
+      }
+      
       toast({
-        title: "Generation failed",
-        description: error.message,
+        title,
+        description,
         variant: "destructive",
       });
       setIsLoading(false);

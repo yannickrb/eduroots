@@ -1,5 +1,6 @@
 import { Express, Request, Response, NextFunction } from "express";
 import { isAuthenticated } from "./auth";
+import { chatbotRateLimit } from "./rate-limiter";
 import { chatbotSchema } from "@shared/schema";
 import { chatbotResponse } from "./openai";
 import { ZodError } from "zod";
@@ -10,6 +11,7 @@ export function registerChatbotRoutes(app: Express) {
   app.post(
     "/api/chatbot/ask",
     isAuthenticated,
+    chatbotRateLimit,
     async (req: Request, res: Response, next: NextFunction) => {
       try {
         // Validate input

@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from "react";
 import Sidebar from "@/components/Sidebar";
+import RateLimitWarning from "@/components/RateLimitWarning";
 import { useAuth } from "@/hooks/use-auth";
 import { useMutation } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
@@ -55,10 +56,21 @@ export default function AssistantPage() {
         }
       ]);
     },
-    onError: (error: Error) => {
+    onError: (error: any) => {
+      let title = "Error";
+      let description = `Failed to get response: ${error.message}`;
+      
+      // Handle rate limit errors specifically
+      if (error.status === 429) {
+        title = "Rate limit reached";
+        if (error.data?.type === "chatbot") {
+          description = error.data.message || "You've reached your messaging limit. Please wait before sending another message.";
+        }
+      }
+      
       toast({
-        title: "Error",
-        description: `Failed to get response: ${error.message}`,
+        title,
+        description,
         variant: "destructive",
       });
     }
@@ -140,6 +152,9 @@ export default function AssistantPage() {
                   </Button>
                 </div>
               </div>
+              
+              {/* Rate Limiting Warning */}
+              <RateLimitWarning type="chatbot" />
               
               <Card className="mb-6">
                 <CardHeader>

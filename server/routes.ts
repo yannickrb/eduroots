@@ -1,9 +1,10 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
-import { setupAuth } from "./auth";
+import { setupAuth, isAuthenticated } from "./auth";
 import { registerContentRoutes } from "./content";
 import { registerResourceRoutes } from "./resources";
 import { registerChatbotRoutes } from "./chatbot";
+import { getRateLimitStatus } from "./rate-limiter";
 import { z } from "zod";
 
 export async function registerRoutes(app: Express): Promise<Server> {
@@ -18,6 +19,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // Set up chatbot routes
   registerChatbotRoutes(app);
+
+  // Rate limit status endpoint
+  app.get("/api/rate-limit", isAuthenticated, (req, res) => {
+    const userId = req.user!.id;
+    const status = getRateLimitStatus(userId);
+    res.json(status);
+  });
 
   // Add a basic /api route for testing
   app.get("/api", (req, res) => {

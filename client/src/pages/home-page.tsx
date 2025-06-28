@@ -7,6 +7,7 @@ import AIAssistant from "@/components/AIAssistant";
 import CapsLinks from "@/components/CapsLinks";
 import ResourceModal from "@/components/ResourceModal";
 import LoadingOverlay from "@/components/LoadingOverlay";
+import RateLimitWarning from "@/components/RateLimitWarning";
 import { useQuery } from "@tanstack/react-query";
 import { Resource } from "@shared/schema";
 import { Link } from "wouter";
@@ -40,6 +41,9 @@ export default function HomePage() {
             </div>
             
             <div className="px-4 mx-auto mt-8 sm:px-6 md:px-8">
+              {/* Rate Limiting Warning */}
+              <RateLimitWarning type="content" />
+              
               {/* Resource Generation Form */}
               <CreateResourceForm 
                 onGenerating={() => setIsLoading(true)}

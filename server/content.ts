@@ -1,5 +1,6 @@
 import { Express, Request, Response, NextFunction } from "express";
 import { isAuthenticated } from "./auth";
+import { contentGenerationRateLimit } from "./rate-limiter";
 import { generateContentSchema, GenerateContentInput } from "@shared/schema";
 import { generateEducationalContent } from "./openai";
 import { storage } from "./storage";
@@ -11,6 +12,7 @@ export function registerContentRoutes(app: Express) {
   app.post(
     "/api/content/generate",
     isAuthenticated,
+    contentGenerationRateLimit,
     async (req: Request, res: Response, next: NextFunction) => {
       try {
         // Validate input
@@ -43,6 +45,7 @@ export function registerContentRoutes(app: Express) {
   app.post(
     "/api/content/generate-and-save",
     isAuthenticated,
+    contentGenerationRateLimit,
     async (req: Request, res: Response, next: NextFunction) => {
       try {
         // Validate input

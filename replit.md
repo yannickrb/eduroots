@@ -31,6 +31,7 @@ The application follows a monorepo structure with clear separation between clien
 - **Responsive Design**: Mobile-first approach with responsive sidebar navigation
 - **Form Validation**: Client-side validation using Zod schemas
 - **Error Handling**: Global error boundaries and toast notifications
+- **Rate Limiting UI**: Real-time rate limit warnings and status indicators
 
 ### Backend Architecture
 - **RESTful API**: Express.js server with modular route organization
@@ -38,6 +39,7 @@ The application follows a monorepo structure with clear separation between clien
 - **Database Layer**: Drizzle ORM with PostgreSQL for data persistence
 - **AI Integration**: OpenAI API for content generation and chatbot responses
 - **Session Management**: Express sessions with PostgreSQL session store
+- **Rate Limiting**: Multi-tier rate limiting system for OpenAI API calls with per-user tracking
 
 ### Database Schema
 - **Users Table**: Stores user authentication and profile information with persistent PostgreSQL storage
@@ -108,6 +110,7 @@ Changelog:
 - June 19, 2025. Implemented user deletion functionality with cascade delete
 - June 19, 2025. Restricted subject options to English and Mathematics only
 - June 28, 2025. Fixed navigation issues: CAPS links now navigate to specific subject tabs, resolved My Resources Select component error
+- June 28, 2025. Implemented comprehensive rate limiting for OpenAI API calls with multi-tier limits (per-minute, per-hour, per-day) and real-time UI warnings
 ```
 
 ## User Preferences
