@@ -5,6 +5,7 @@ import { registerContentRoutes } from "./content";
 import { registerResourceRoutes } from "./resources";
 import { registerChatbotRoutes } from "./chatbot";
 import { getRateLimitStatus } from "./rate-limiter";
+import { storage } from "./storage";
 import { z } from "zod";
 
 export async function registerRoutes(app: Express): Promise<Server> {
@@ -25,6 +26,50 @@ export async function registerRoutes(app: Express): Promise<Server> {
     const userId = req.user!.id;
     const status = getRateLimitStatus(userId);
     res.json(status);
+  });
+
+  // User profile update endpoint
+  app.patch("/api/user/profile", isAuthenticated, async (req, res) => {
+    try {
+      const updateProfileSchema = z.object({
+        name: z.string().min(1).optional(),
+        school: z.string().optional(),
+        department: z.string().optional(),
+      });
+
+      const validatedData = updateProfileSchema.parse(req.body);
+      const userId = req.user!.id;
+
+      const updatedUser = await storage.updateUserProfile(userId, validatedData);
+      res.json(updatedUser);
+    } catch (error) {
+      console.error("Profile update error:", error);
+      res.status(400).json({ error: "Failed to update profile" });
+    }
+  });
+
+  // User grades update endpoint
+  app.patch("/api/user/grades", isAuthenticated, async (req, res) => {
+    try {
+      const updateGradesSchema = z.object({
+        grades: z.array(z.string()).min(1, "At least one grade must be selected"),
+      });
+
+      const validatedData = updateGradesSchema.parse(req.body);
+      const userId = req.user!.id;
+      const user = req.user!;
+
+      // Only teachers can update their grades
+      if (user.role !== "teacher") {
+        return res.status(403).json({ error: "Only teachers can update grade assignments" });
+      }
+
+      const updatedUser = await storage.updateUserGrades(userId, validatedData.grades);
+      res.json(updatedUser);
+    } catch (error) {
+      console.error("Grades update error:", error);
+      res.status(400).json({ error: "Failed to update grade assignments" });
+    }
   });
 
   // Add a basic /api route for testing

@@ -1,3 +1,4 @@
+import { useState, useEffect } from "react";
 import Sidebar from "@/components/Sidebar";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -6,12 +7,23 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Separator } from "@/components/ui/separator";
 import { Badge } from "@/components/ui/badge";
+import { Checkbox } from "@/components/ui/checkbox";
 import { useAuth } from "@/hooks/use-auth";
 import { GRADE_LEVELS } from "@shared/schema";
-import { Settings, User, Bell, Shield, Database } from "lucide-react";
+import { useMutation } from "@tanstack/react-query";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
+import { Settings, User, Bell, Shield, Database, Edit2, Check, X } from "lucide-react";
 
 export default function SettingsPage() {
   const { user } = useAuth();
+  const { toast } = useToast();
+  const [isEditingGrades, setIsEditingGrades] = useState(false);
+  const [selectedGrades, setSelectedGrades] = useState<string[]>([]);
+  const [isEditingProfile, setIsEditingProfile] = useState(false);
+  const [editedName, setEditedName] = useState("");
+  const [editedSchool, setEditedSchool] = useState("");
+  const [editedDepartment, setEditedDepartment] = useState("");
 
   // Format user role with grades and subjects
   const formatUserRole = () => {
@@ -74,6 +86,91 @@ export default function SettingsPage() {
 
   const userGrades = getUserGrades();
 
+  // Initialize editing state
+  useEffect(() => {
+    if (user) {
+      setEditedName(user.name || "");
+      setEditedSchool(user.school || "");
+      setEditedDepartment(user.department || "");
+      setSelectedGrades(userGrades);
+    }
+  }, [user, userGrades]);
+
+  // Update profile mutation
+  const updateProfileMutation = useMutation({
+    mutationFn: async (data: { name?: string; school?: string; department?: string }) => {
+      const res = await apiRequest("PATCH", "/api/user/profile", data);
+      return await res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/user"] });
+      toast({
+        title: "Profile updated",
+        description: "Your profile information has been successfully updated.",
+      });
+      setIsEditingProfile(false);
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Update failed",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Update grades mutation
+  const updateGradesMutation = useMutation({
+    mutationFn: async (grades: string[]) => {
+      const res = await apiRequest("PATCH", "/api/user/grades", { grades });
+      return await res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/user"] });
+      toast({
+        title: "Grade assignments updated",
+        description: "Your grade level assignments have been successfully updated.",
+      });
+      setIsEditingGrades(false);
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Update failed",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Handle grade selection
+  const handleGradeToggle = (grade: string) => {
+    setSelectedGrades(prev => 
+      prev.includes(grade) 
+        ? prev.filter(g => g !== grade)
+        : [...prev, grade]
+    );
+  };
+
+  const handleSaveGrades = () => {
+    if (selectedGrades.length === 0) {
+      toast({
+        title: "Select at least one grade",
+        description: "You must be assigned to at least one grade level.",
+        variant: "destructive",
+      });
+      return;
+    }
+    updateGradesMutation.mutate(selectedGrades);
+  };
+
+  const handleSaveProfile = () => {
+    updateProfileMutation.mutate({
+      name: editedName,
+      school: editedSchool || undefined,
+      department: editedDepartment || undefined,
+    });
+  };
+
   return (
     <div className="flex h-screen overflow-hidden">
       <Sidebar />
@@ -115,27 +212,93 @@ export default function SettingsPage() {
                         <Label htmlFor="name">Display Name</Label>
                         <Input 
                           id="name" 
-                          value={user?.name || ''} 
+                          value={isEditingProfile ? editedName : (user?.name || '')}
+                          onChange={(e) => setEditedName(e.target.value)}
                           placeholder="Enter your display name"
+                          disabled={!isEditingProfile}
+                          className={!isEditingProfile ? "bg-neutral-50" : ""}
                         />
                       </div>
                     </div>
                     <div className="space-y-4">
                       <div className="space-y-2">
-                        <Label>Role</Label>
+                        <div className="flex items-center justify-between">
+                          <Label>Role & Assignments</Label>
+                          {user?.role === "teacher" && (
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => setIsEditingGrades(!isEditingGrades)}
+                              className="text-xs"
+                            >
+                              {isEditingGrades ? (
+                                <>
+                                  <X className="h-3 w-3 mr-1" />
+                                  Cancel
+                                </>
+                              ) : (
+                                <>
+                                  <Edit2 className="h-3 w-3 mr-1" />
+                                  Edit Grades
+                                </>
+                              )}
+                            </Button>
+                          )}
+                        </div>
+                        
                         <div className="p-3 bg-neutral-50 border rounded-md">
                           <p className="font-medium text-neutral-900">{formatUserRole()}</p>
                           
-                          {user?.role === "teacher" && userGrades.length > 0 && (
+                          {user?.role === "teacher" && (
                             <div className="mt-2">
-                              <p className="text-sm text-neutral-600 mb-2">Assigned Grade Levels:</p>
-                              <div className="flex flex-wrap gap-1">
-                                {userGrades.map((grade) => (
-                                  <Badge key={grade} variant="secondary" className="text-xs">
-                                    Grade {grade}
-                                  </Badge>
-                                ))}
-                              </div>
+                              <p className="text-sm text-neutral-600 mb-2">Grade Level Assignments:</p>
+                              
+                              {isEditingGrades ? (
+                                <div className="space-y-3">
+                                  <div className="grid grid-cols-4 gap-2">
+                                    {GRADE_LEVELS.map((grade: string) => (
+                                      <div key={grade} className="flex items-center space-x-2">
+                                        <Checkbox
+                                          id={`grade-${grade}`}
+                                          checked={selectedGrades.includes(grade)}
+                                          onCheckedChange={() => handleGradeToggle(grade)}
+                                        />
+                                        <Label htmlFor={`grade-${grade}`} className="text-sm">
+                                          Grade {grade}
+                                        </Label>
+                                      </div>
+                                    ))}
+                                  </div>
+                                  <div className="flex gap-2">
+                                    <Button
+                                      size="sm"
+                                      onClick={handleSaveGrades}
+                                      disabled={updateGradesMutation.isPending}
+                                    >
+                                      <Check className="h-3 w-3 mr-1" />
+                                      Save Changes
+                                    </Button>
+                                    <Button
+                                      size="sm"
+                                      variant="outline"
+                                      onClick={() => {
+                                        setIsEditingGrades(false);
+                                        setSelectedGrades(userGrades);
+                                      }}
+                                    >
+                                      Cancel
+                                    </Button>
+                                  </div>
+                                </div>
+                              ) : (
+                                <div className="flex flex-wrap gap-1">
+                                  {userGrades.map((grade: string) => (
+                                    <Badge key={grade} variant="secondary" className="text-xs">
+                                      Grade {grade}
+                                    </Badge>
+                                  ))}
+                                </div>
+                              )}
                             </div>
                           )}
                           
@@ -151,10 +314,76 @@ export default function SettingsPage() {
                             </div>
                           )}
                         </div>
-                        <p className="text-xs text-neutral-500">Role information is set during registration. Contact an administrator to modify your role or grade assignments.</p>
+                        
+                        {user?.role === "administrator" && (
+                          <p className="text-xs text-neutral-500">Administrators have access to all grade levels and subjects.</p>
+                        )}
+                      </div>
+                      
+                      {/* Additional Profile Fields */}
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div className="space-y-2">
+                          <Label htmlFor="school">School</Label>
+                          <Input 
+                            id="school" 
+                            value={isEditingProfile ? editedSchool : (user?.school || '')}
+                            onChange={(e) => setEditedSchool(e.target.value)}
+                            placeholder="Enter your school name"
+                            disabled={!isEditingProfile}
+                            className={!isEditingProfile ? "bg-neutral-50" : ""}
+                          />
+                        </div>
+                        <div className="space-y-2">
+                          <Label htmlFor="department">Department</Label>
+                          <Input 
+                            id="department" 
+                            value={isEditingProfile ? editedDepartment : (user?.department || '')}
+                            onChange={(e) => setEditedDepartment(e.target.value)}
+                            placeholder="e.g., Mathematics, English"
+                            disabled={!isEditingProfile}
+                            className={!isEditingProfile ? "bg-neutral-50" : ""}
+                          />
+                        </div>
                       </div>
                     </div>
-                    <Button>Save Changes</Button>
+                    <div className="flex gap-2">
+                      <Button
+                        onClick={() => {
+                          if (isEditingProfile) {
+                            handleSaveProfile();
+                          } else {
+                            setIsEditingProfile(true);
+                          }
+                        }}
+                        disabled={updateProfileMutation.isPending}
+                      >
+                        {isEditingProfile ? (
+                          <>
+                            <Check className="h-4 w-4 mr-2" />
+                            Save Profile Changes
+                          </>
+                        ) : (
+                          <>
+                            <Edit2 className="h-4 w-4 mr-2" />
+                            Edit Profile
+                          </>
+                        )}
+                      </Button>
+                      
+                      {isEditingProfile && (
+                        <Button
+                          variant="outline"
+                          onClick={() => {
+                            setIsEditingProfile(false);
+                            setEditedName(user?.name || "");
+                            setEditedSchool(user?.school || "");
+                            setEditedDepartment(user?.department || "");
+                          }}
+                        >
+                          Cancel
+                        </Button>
+                      )}
+                    </div>
                   </CardContent>
                 </Card>
 

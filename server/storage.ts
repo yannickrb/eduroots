@@ -14,6 +14,8 @@ export interface IStorage {
   getUserByUsername(username: string): Promise<User | undefined>;
   createUser(user: InsertUser): Promise<User>;
   deleteUser(id: number): Promise<boolean>;
+  updateUserProfile(id: number, data: { name?: string; school?: string; department?: string }): Promise<User>;
+  updateUserGrades(id: number, grades: string[]): Promise<User>;
   
   // Resource operations
   getResources(userId: number): Promise<Resource[]>;
@@ -96,6 +98,32 @@ export class DatabaseStorage implements IStorage {
       console.error('Error deleting resource:', error);
       return false;
     }
+  }
+
+  async updateUserProfile(id: number, data: { name?: string; school?: string; department?: string }): Promise<User> {
+    const updateData: any = {};
+    
+    if (data.name !== undefined) updateData.name = data.name;
+    if (data.school !== undefined) updateData.school = data.school;
+    if (data.department !== undefined) updateData.department = data.department;
+
+    const [updatedUser] = await db
+      .update(users)
+      .set(updateData)
+      .where(eq(users.id, id))
+      .returning();
+    
+    return updatedUser;
+  }
+
+  async updateUserGrades(id: number, grades: string[]): Promise<User> {
+    const [updatedUser] = await db
+      .update(users)
+      .set({ grades: JSON.stringify(grades) })
+      .where(eq(users.id, id))
+      .returning();
+    
+    return updatedUser;
   }
 }
 
