@@ -2,20 +2,69 @@ import { pgTable, text, serial, integer, boolean, timestamp } from "drizzle-orm/
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
+// User roles enum
+export const UserRole = {
+  TEACHER: "teacher",
+  ADMINISTRATOR: "administrator"
+} as const;
+
+export type UserRoleType = typeof UserRole[keyof typeof UserRole];
+
 // User model
 export const users = pgTable("users", {
   id: serial("id").primaryKey(),
   username: text("username").notNull().unique(),
   password: text("password").notNull(),
   name: text("name").notNull(),
-  role: text("role").notNull(),
+  role: text("role").notNull(), // 'teacher' or 'administrator'
+  grades: text("grades"), // JSON array of grade levels for teachers, null for administrators
+  school: text("school"), // Optional school/institution name
+  department: text("department"), // Optional department/subject area
 });
 
+// Grade levels available in the system
+export const GRADE_LEVELS = [
+  "R", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"
+] as const;
+
+export type GradeLevel = typeof GRADE_LEVELS[number];
+
+// User registration schema with role-specific validation
 export const insertUserSchema = createInsertSchema(users).pick({
   username: true,
   password: true,
   name: true,
   role: true,
+  grades: true,
+  school: true,
+  department: true,
+}).extend({
+  role: z.enum(["teacher", "administrator"]),
+  grades: z.array(z.enum(GRADE_LEVELS)).optional().transform(
+    (grades) => grades ? JSON.stringify(grades) : null
+  ),
+  school: z.string().optional(),
+  department: z.string().optional(),
+});
+
+// Registration form schema (before transformation)
+export const registrationSchema = z.object({
+  username: z.string().min(3, "Username must be at least 3 characters"),
+  password: z.string().min(6, "Password must be at least 6 characters"),
+  name: z.string().min(2, "Name must be at least 2 characters"),
+  role: z.enum(["teacher", "administrator"]),
+  grades: z.array(z.enum(GRADE_LEVELS)).optional(),
+  school: z.string().optional(),
+  department: z.string().optional(),
+}).refine((data) => {
+  // Teachers must specify at least one grade level
+  if (data.role === "teacher" && (!data.grades || data.grades.length === 0)) {
+    return false;
+  }
+  return true;
+}, {
+  message: "Teachers must specify at least one grade level",
+  path: ["grades"],
 });
 
 // Resource model for storing generated content

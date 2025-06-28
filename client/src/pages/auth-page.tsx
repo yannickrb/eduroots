@@ -7,10 +7,13 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { useForm } from "react-hook-form";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { TreePalm } from "lucide-react";
+import { TreePalm, X } from "lucide-react";
+import { registrationSchema, GRADE_LEVELS } from "@shared/schema";
+import { Badge } from "@/components/ui/badge";
 
 const loginSchema = z.object({
   username: z.string().min(1, "Username is required"),
@@ -18,15 +21,8 @@ const loginSchema = z.object({
   rememberMe: z.boolean().optional(),
 });
 
-const registerSchema = z.object({
-  username: z.string().min(3, "Username must be at least 3 characters"),
-  password: z.string().min(6, "Password must be at least 6 characters"),
-  name: z.string().min(1, "Full name is required"),
-  role: z.string().min(1, "Role is required"),
-});
-
 type LoginFormData = z.infer<typeof loginSchema>;
-type RegisterFormData = z.infer<typeof registerSchema>;
+type RegisterFormData = z.infer<typeof registrationSchema>;
 
 export default function AuthPage() {
   const [activeTab, setActiveTab] = useState("login");
@@ -50,14 +46,20 @@ export default function AuthPage() {
   });
 
   const registerForm = useForm<RegisterFormData>({
-    resolver: zodResolver(registerSchema),
+    resolver: zodResolver(registrationSchema),
     defaultValues: {
       username: "",
       password: "",
       name: "",
-      role: "",
+      role: "teacher",
+      grades: [],
+      school: "",
+      department: "",
     },
   });
+
+  const [selectedGrades, setSelectedGrades] = useState<typeof GRADE_LEVELS[number][]>([]);
+  const watchedRole = registerForm.watch("role");
 
   const handleLogin = (data: LoginFormData) => {
     loginMutation.mutate(data);
@@ -65,6 +67,16 @@ export default function AuthPage() {
 
   const handleRegister = (data: RegisterFormData) => {
     registerMutation.mutate(data);
+  };
+
+  const handleGradeToggle = (grade: typeof GRADE_LEVELS[number]) => {
+    const currentGrades = registerForm.getValues("grades") || [];
+    const updatedGrades = currentGrades.includes(grade)
+      ? currentGrades.filter(g => g !== grade)
+      : [...currentGrades, grade];
+    
+    setSelectedGrades(updatedGrades);
+    registerForm.setValue("grades", updatedGrades);
   };
 
   return (
@@ -187,15 +199,68 @@ export default function AuthPage() {
                     </div>
                     <div className="space-y-2">
                       <Label htmlFor="role">Role</Label>
-                      <Input 
-                        id="role" 
-                        type="text" 
-                        placeholder="e.g. Grade 7 Teacher"
-                        {...registerForm.register("role")}
+                      <Controller
+                        name="role"
+                        control={registerForm.control}
+                        render={({ field }) => (
+                          <Select onValueChange={field.onChange} value={field.value}>
+                            <SelectTrigger>
+                              <SelectValue placeholder="Select your role" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="teacher">Teacher</SelectItem>
+                              <SelectItem value="administrator">Administrator</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        )}
                       />
                       {registerForm.formState.errors.role && (
                         <p className="text-sm text-red-500">{registerForm.formState.errors.role.message}</p>
                       )}
+                    </div>
+
+                    {watchedRole === "teacher" && (
+                      <div className="space-y-2">
+                        <Label>Grade Levels (Select all that apply)</Label>
+                        <div className="flex flex-wrap gap-2 p-3 border rounded-md">
+                          {GRADE_LEVELS.map((grade) => (
+                            <div
+                              key={grade}
+                              onClick={() => handleGradeToggle(grade)}
+                              className={`cursor-pointer px-3 py-1 rounded-full text-sm border ${
+                                selectedGrades.includes(grade)
+                                  ? "bg-primary text-primary-foreground border-primary"
+                                  : "bg-background border-border hover:bg-accent"
+                              }`}
+                            >
+                              Grade {grade}
+                            </div>
+                          ))}
+                        </div>
+                        {registerForm.formState.errors.grades && (
+                          <p className="text-sm text-red-500">{registerForm.formState.errors.grades.message}</p>
+                        )}
+                      </div>
+                    )}
+
+                    <div className="space-y-2">
+                      <Label htmlFor="school">School (Optional)</Label>
+                      <Input 
+                        id="school" 
+                        type="text"
+                        placeholder="Your school or institution"
+                        {...registerForm.register("school")}
+                      />
+                    </div>
+
+                    <div className="space-y-2">
+                      <Label htmlFor="department">Department/Subject (Optional)</Label>
+                      <Input 
+                        id="department" 
+                        type="text"
+                        placeholder="e.g. Mathematics, English, Science"
+                        {...registerForm.register("department")}
+                      />
                     </div>
                   </CardContent>
                   <CardFooter>
