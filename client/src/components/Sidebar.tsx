@@ -27,6 +27,43 @@ export default function Sidebar() {
     if (parts.length === 1) return parts[0].charAt(0);
     return parts[0].charAt(0) + parts[parts.length - 1].charAt(0);
   };
+
+  // Format user role with grades for teachers
+  const formatUserRole = (role: string, grades: string | null) => {
+    if (role === "administrator") {
+      return "Administrator";
+    }
+    
+    if (role === "teacher") {
+      if (grades) {
+        try {
+          const gradeArray = JSON.parse(grades);
+          if (gradeArray && gradeArray.length > 0) {
+            // Sort grades properly (R, 1, 2, ..., 12)
+            const sortedGrades = gradeArray.sort((a: string, b: string) => {
+              if (a === "R") return -1;
+              if (b === "R") return 1;
+              return parseInt(a) - parseInt(b);
+            });
+            
+            // Format grade display
+            if (sortedGrades.length === 1) {
+              return `Grade ${sortedGrades[0]} Teacher`;
+            } else if (sortedGrades.length <= 3) {
+              return `Grade ${sortedGrades.join(", ")} Teacher`;
+            } else {
+              return `Grade ${sortedGrades[0]}-${sortedGrades[sortedGrades.length - 1]} Teacher`;
+            }
+          }
+        } catch (error) {
+          console.error("Error parsing grades:", error);
+        }
+      }
+      return "Teacher";
+    }
+    
+    return role; // fallback
+  };
   
   const handleLogout = () => {
     if (confirm("Are you sure you want to log out?")) {
@@ -67,7 +104,7 @@ export default function Sidebar() {
               </div>
               <div className="ml-3">
                 <p className="text-sm font-medium text-neutral-800">{user?.name}</p>
-                <p className="text-xs text-neutral-500">{user?.role}</p>
+                <p className="text-xs text-neutral-500">{formatUserRole(user?.role || "", user?.grades || null)}</p>
               </div>
             </div>
           </div>
@@ -150,7 +187,7 @@ export default function Sidebar() {
                 </div>
                 <div className="ml-3">
                   <p className="text-sm font-medium text-neutral-800">{user?.name}</p>
-                  <p className="text-xs text-neutral-500">{user?.role}</p>
+                  <p className="text-xs text-neutral-500">{formatUserRole(user?.role || "", user?.grades || null)}</p>
                 </div>
               </div>
             </div>

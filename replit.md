@@ -111,6 +111,7 @@ Changelog:
 - June 19, 2025. Restricted subject options to English and Mathematics only
 - June 28, 2025. Fixed navigation issues: CAPS links now navigate to specific subject tabs, resolved My Resources Select component error
 - June 28, 2025. Implemented comprehensive rate limiting for OpenAI API calls with multi-tier limits (per-minute, per-hour, per-day) and real-time UI warnings
+- June 28, 2025. Implemented two-role user system: Teacher and Administrator roles with grade-level selection for teachers, enhanced registration form with role-specific validation, updated sidebar to display formatted role titles with grades
 ```
 
 ## User Preferences
