@@ -229,11 +229,15 @@ export default function SettingsPage() {
                               variant="outline"
                               size="sm"
                               onClick={() => {
+                                console.log('Edit grades button clicked, current state:', isEditingGrades);
+                                console.log('User grades:', userGrades);
                                 if (!isEditingGrades) {
                                   // Initialize selected grades with current user grades when starting to edit
                                   setSelectedGrades(userGrades);
+                                  console.log('Setting selectedGrades to:', userGrades);
                                 }
                                 setIsEditingGrades(!isEditingGrades);
+                                console.log('New editing state will be:', !isEditingGrades);
                               }}
                               className="text-xs"
                             >
@@ -261,6 +265,19 @@ export default function SettingsPage() {
                               
                               {isEditingGrades ? (
                                 <div className="space-y-3">
+                                  <div className="mb-2">
+                                    <p className="text-xs text-gray-500">Debug: selectedGrades = {JSON.stringify(selectedGrades)}</p>
+                                    <button 
+                                      onClick={() => {
+                                        console.log('Test button clicked! Current selectedGrades:', selectedGrades);
+                                        setSelectedGrades(['1', '2', '3']);
+                                        console.log('Set selectedGrades to 1,2,3');
+                                      }}
+                                      className="text-xs bg-blue-100 px-2 py-1 rounded"
+                                    >
+                                      Test Button
+                                    </button>
+                                  </div>
                                   <div className="grid grid-cols-4 gap-2">
                                     {GRADE_LEVELS.map((grade) => (
                                       <div key={grade} className="flex items-center space-x-2">
