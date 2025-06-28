@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
@@ -8,10 +8,15 @@ import { Wand2 } from "lucide-react";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { generateContentSchema, GenerateContentInput, Resource, GRADE_LEVELS } from "@shared/schema";
+import { getTopicNames } from "@shared/caps-topics";
 import { useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/use-auth";
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Check, ChevronsUpDown } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 interface CreateResourceFormProps {
   onGenerating?: () => void;
@@ -22,6 +27,9 @@ export default function CreateResourceForm({ onGenerating, onGenerated }: Create
   const { toast } = useToast();
   const { user } = useAuth();
   const [isLoading, setIsLoading] = useState(false);
+  const [topicOpen, setTopicOpen] = useState(false);
+  const [selectedGrade, setSelectedGrade] = useState("");
+  const [selectedSubject, setSelectedSubject] = useState("");
 
   // Get available grades based on user role
   const getAvailableGrades = () => {
@@ -85,6 +93,12 @@ export default function CreateResourceForm({ onGenerating, onGenerated }: Create
 
   const availableGrades = getAvailableGrades();
   const availableSubjects = getAvailableSubjects();
+  
+  // Get available topics based on selected grade and subject
+  const availableTopics = useMemo(() => {
+    if (!selectedGrade || !selectedSubject) return [];
+    return getTopicNames(selectedGrade, selectedSubject);
+  }, [selectedGrade, selectedSubject]);
   
   const { handleSubmit, control, formState: { errors } } = useForm<GenerateContentInput>({
     resolver: zodResolver(generateContentSchema),
@@ -184,7 +198,10 @@ export default function CreateResourceForm({ onGenerating, onGenerated }: Create
                 control={control}
                 render={({ field }) => (
                   <Select
-                    onValueChange={field.onChange}
+                    onValueChange={(value) => {
+                      field.onChange(value);
+                      setSelectedGrade(value);
+                    }}
                     value={field.value}
                   >
                     <SelectTrigger>
@@ -212,7 +229,10 @@ export default function CreateResourceForm({ onGenerating, onGenerated }: Create
                 control={control}
                 render={({ field }) => (
                   <Select
-                    onValueChange={field.onChange}
+                    onValueChange={(value) => {
+                      field.onChange(value);
+                      setSelectedSubject(value);
+                    }}
                     value={field.value}
                   >
                     <SelectTrigger>
@@ -239,14 +259,73 @@ export default function CreateResourceForm({ onGenerating, onGenerated }: Create
                 name="topic"
                 control={control}
                 render={({ field }) => (
-                  <Input 
-                    {...field}
-                    placeholder="e.g. Fractions, Photosynthesis, Adjectives" 
-                  />
+                  <Popover open={topicOpen} onOpenChange={setTopicOpen}>
+                    <PopoverTrigger asChild>
+                      <Button
+                        variant="outline"
+                        role="combobox"
+                        aria-expanded={topicOpen}
+                        className="w-full justify-between"
+                      >
+                        {field.value
+                          ? availableTopics.find((topic) => topic === field.value) || field.value
+                          : "Select or type a topic..."}
+                        <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-full p-0">
+                      <Command>
+                        <CommandInput 
+                          placeholder="Search topics or type custom..."
+                          value={field.value}
+                          onValueChange={(value) => {
+                            field.onChange(value);
+                          }}
+                        />
+                        <CommandList>
+                          {availableTopics.length > 0 ? (
+                            <>
+                              <CommandEmpty>No topics found.</CommandEmpty>
+                              <CommandGroup>
+                                {availableTopics.map((topic) => (
+                                  <CommandItem
+                                    key={topic}
+                                    onSelect={() => {
+                                      field.onChange(topic);
+                                      setTopicOpen(false);
+                                    }}
+                                  >
+                                    <Check
+                                      className={cn(
+                                        "mr-2 h-4 w-4",
+                                        field.value === topic ? "opacity-100" : "opacity-0"
+                                      )}
+                                    />
+                                    {topic}
+                                  </CommandItem>
+                                ))}
+                              </CommandGroup>
+                            </>
+                          ) : (
+                            <CommandEmpty>
+                              {selectedGrade && selectedSubject
+                                ? "No CAPS topics available. You can type a custom topic."
+                                : "Select Grade and Subject first to see CAPS topics."}
+                            </CommandEmpty>
+                          )}
+                        </CommandList>
+                      </Command>
+                    </PopoverContent>
+                  </Popover>
                 )}
               />
               {errors.topic && (
                 <p className="text-sm text-red-500">{errors.topic.message}</p>
+              )}
+              {availableTopics.length > 0 && (
+                <p className="text-xs text-neutral-500">
+                  Choose from CAPS-aligned topics or type your own
+                </p>
               )}
             </div>
             

@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { BookOpen, GraduationCap, Eye, Download, MoreHorizontal, Trash } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { apiRequest } from "@/lib/queryClient";
 
 interface ResourceCardProps {
   resource: Resource;
@@ -29,7 +30,8 @@ export default function ResourceCard({ resource, onView, onDelete, showDeleteBut
   };
   
   // Format date
-  const formatDate = (date: Date) => {
+  const formatDate = (date: Date | null) => {
+    if (!date) return "N/A";
     const now = new Date();
     const resourceDate = new Date(date);
     const diffTime = Math.abs(now.getTime() - resourceDate.getTime());
@@ -41,6 +43,36 @@ export default function ResourceCard({ resource, onView, onDelete, showDeleteBut
       return `Created ${diffDays} days ago`;
     } else {
       return `Created on ${resourceDate.toLocaleDateString()}`;
+    }
+  };
+
+  const handleExport = async (format: 'pdf' | 'docx') => {
+    try {
+      const response = await fetch(`/api/resources/${resource.id}/export`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ format }),
+      });
+
+      if (!response.ok) {
+        throw new Error('Export failed');
+      }
+
+      // Create blob and download
+      const blob = await response.blob();
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `${resource.title}.${format === 'pdf' ? 'pdf' : 'docx'}`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      window.URL.revokeObjectURL(url);
+    } catch (error) {
+      console.error('Export error:', error);
+      alert('Failed to export document. Please try again.');
     }
   };
   
@@ -92,11 +124,11 @@ export default function ResourceCard({ resource, onView, onDelete, showDeleteBut
                   <Eye className="h-4 w-4 mr-2" />
                   View
                 </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => window.open(`/api/resources/${resource.id}/export?format=pdf`, '_blank')}>
+                <DropdownMenuItem onClick={() => handleExport('pdf')}>
                   <Download className="h-4 w-4 mr-2" />
                   Export as PDF
                 </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => window.open(`/api/resources/${resource.id}/export?format=docx`, '_blank')}>
+                <DropdownMenuItem onClick={() => handleExport('docx')}>
                   <Download className="h-4 w-4 mr-2" />
                   Export as Word
                 </DropdownMenuItem>
