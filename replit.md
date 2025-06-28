@@ -107,6 +107,7 @@ Changelog:
 - June 19, 2025. Added persistent PostgreSQL database storage
 - June 19, 2025. Implemented user deletion functionality with cascade delete
 - June 19, 2025. Restricted subject options to English and Mathematics only
+- June 28, 2025. Fixed navigation issues: CAPS links now navigate to specific subject tabs, resolved My Resources Select component error
 ```
 
 ## User Preferences

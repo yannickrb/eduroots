@@ -1,3 +1,5 @@
+import { useEffect, useState } from "react";
+import { useLocation } from "wouter";
 import Sidebar from "@/components/Sidebar";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -5,6 +7,22 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { BookOpen, GraduationCap, Target, Clock } from "lucide-react";
 
 export default function CapsGuidelinesPage() {
+  const [location] = useLocation();
+  const [activeTab, setActiveTab] = useState("overview");
+  
+  // Get tab from URL parameters or hash
+  useEffect(() => {
+    const urlParams = new URLSearchParams(window.location.search);
+    const tabParam = urlParams.get('tab');
+    const hashTab = window.location.hash.replace('#', '');
+    
+    if (tabParam && ['overview', 'mathematics', 'english', 'sciences', 'assessment'].includes(tabParam)) {
+      setActiveTab(tabParam);
+    } else if (hashTab && ['overview', 'mathematics', 'english', 'sciences', 'assessment'].includes(hashTab)) {
+      setActiveTab(hashTab);
+    }
+  }, [location]);
+
   return (
     <div className="flex h-screen overflow-hidden">
       <Sidebar />
@@ -18,11 +36,12 @@ export default function CapsGuidelinesPage() {
                 <p className="mt-1 text-sm text-neutral-600">Quick reference for South African Curriculum and Assessment Policy Statement</p>
               </div>
               
-              <Tabs defaultValue="overview" className="space-y-4">
-                <TabsList className="grid w-full grid-cols-4">
+              <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4">
+                <TabsList className="grid w-full grid-cols-5">
                   <TabsTrigger value="overview">Overview</TabsTrigger>
-                  <TabsTrigger value="english">English</TabsTrigger>
                   <TabsTrigger value="mathematics">Mathematics</TabsTrigger>
+                  <TabsTrigger value="english">English</TabsTrigger>
+                  <TabsTrigger value="sciences">Sciences</TabsTrigger>
                   <TabsTrigger value="assessment">Assessment</TabsTrigger>
                 </TabsList>
                 
@@ -302,6 +321,77 @@ export default function CapsGuidelinesPage() {
                               <li>• Applying mathematics to real-world contexts</li>
                               <li>• Integrating mathematics with other subjects</li>
                               <li>• Understanding mathematics as a unified whole</li>
+                            </ul>
+                          </div>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  </div>
+                </TabsContent>
+                
+                <TabsContent value="sciences" className="space-y-4">
+                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <Card>
+                      <CardHeader>
+                        <CardTitle>Natural Sciences</CardTitle>
+                        <CardDescription>Core science concepts and skills</CardDescription>
+                      </CardHeader>
+                      <CardContent>
+                        <div className="space-y-4">
+                          <div>
+                            <h4 className="font-medium mb-2">Life and Living</h4>
+                            <ul className="text-sm text-neutral-600 space-y-1">
+                              <li>• Characteristics of living things</li>
+                              <li>• Human body systems</li>
+                              <li>• Plant and animal life cycles</li>
+                              <li>• Ecosystems and biodiversity</li>
+                            </ul>
+                          </div>
+                          <div>
+                            <h4 className="font-medium mb-2">Matter and Materials</h4>
+                            <ul className="text-sm text-neutral-600 space-y-1">
+                              <li>• Properties of materials</li>
+                              <li>• States of matter</li>
+                              <li>• Mixtures and solutions</li>
+                              <li>• Chemical reactions</li>
+                            </ul>
+                          </div>
+                          <div>
+                            <h4 className="font-medium mb-2">Energy and Change</h4>
+                            <ul className="text-sm text-neutral-600 space-y-1">
+                              <li>• Forms of energy</li>
+                              <li>• Heat and temperature</li>
+                              <li>• Sound and light</li>
+                              <li>• Forces and motion</li>
+                            </ul>
+                          </div>
+                        </div>
+                      </CardContent>
+                    </Card>
+                    
+                    <Card>
+                      <CardHeader>
+                        <CardTitle>Social Sciences</CardTitle>
+                        <CardDescription>Geography and History</CardDescription>
+                      </CardHeader>
+                      <CardContent>
+                        <div className="space-y-4">
+                          <div>
+                            <h4 className="font-medium mb-2">Geography</h4>
+                            <ul className="text-sm text-neutral-600 space-y-1">
+                              <li>• Maps and directions</li>
+                              <li>• Weather and climate</li>
+                              <li>• Natural resources</li>
+                              <li>• Human settlements</li>
+                            </ul>
+                          </div>
+                          <div>
+                            <h4 className="font-medium mb-2">History</h4>
+                            <ul className="text-sm text-neutral-600 space-y-1">
+                              <li>• South African heritage</li>
+                              <li>• Local community history</li>
+                              <li>• Change and continuity</li>
+                              <li>• Historical sources</li>
                             </ul>
                           </div>
                         </div>
