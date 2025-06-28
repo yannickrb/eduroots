@@ -5,11 +5,74 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Separator } from "@/components/ui/separator";
+import { Badge } from "@/components/ui/badge";
 import { useAuth } from "@/hooks/use-auth";
+import { GRADE_LEVELS } from "@shared/schema";
 import { Settings, User, Bell, Shield, Database } from "lucide-react";
 
 export default function SettingsPage() {
   const { user } = useAuth();
+
+  // Format user role with grades and subjects
+  const formatUserRole = () => {
+    if (!user) return "User";
+    
+    if (user.role === "administrator") {
+      return "Administrator";
+    }
+    
+    if (user.role === "teacher") {
+      let roleString = "Teacher";
+      
+      if (user.grades) {
+        try {
+          const gradeArray = JSON.parse(user.grades);
+          if (gradeArray && gradeArray.length > 0) {
+            // Sort grades properly (R, 1, 2, ..., 12)
+            const sortedGrades = gradeArray.sort((a: string, b: string) => {
+              if (a === "R") return -1;
+              if (b === "R") return 1;
+              return parseInt(a) - parseInt(b);
+            });
+            
+            // Format grade display
+            if (sortedGrades.length === 1) {
+              roleString = `Grade ${sortedGrades[0]} Teacher`;
+            } else if (sortedGrades.length <= 3) {
+              roleString = `Grade ${sortedGrades.join(", ")} Teacher`;
+            } else {
+              roleString = `Grade ${sortedGrades[0]}-${sortedGrades[sortedGrades.length - 1]} Teacher`;
+            }
+          }
+        } catch (error) {
+          console.error("Error parsing grades:", error);
+        }
+      }
+      
+      return roleString;
+    }
+    
+    return user.role;
+  };
+
+  // Get user grades for display
+  const getUserGrades = () => {
+    if (!user || user.role !== "teacher" || !user.grades) return [];
+    
+    try {
+      const gradeArray = JSON.parse(user.grades);
+      return gradeArray.sort((a: string, b: string) => {
+        if (a === "R") return -1;
+        if (b === "R") return 1;
+        return parseInt(a) - parseInt(b);
+      });
+    } catch (error) {
+      console.error("Error parsing grades:", error);
+      return [];
+    }
+  };
+
+  const userGrades = getUserGrades();
 
   return (
     <div className="flex h-screen overflow-hidden">
@@ -57,13 +120,39 @@ export default function SettingsPage() {
                         />
                       </div>
                     </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="role">Role</Label>
-                      <Input 
-                        id="role" 
-                        value={user?.role || 'Teacher'} 
-                        placeholder="e.g., Grade 5 Teacher, Mathematics HOD"
-                      />
+                    <div className="space-y-4">
+                      <div className="space-y-2">
+                        <Label>Role</Label>
+                        <div className="p-3 bg-neutral-50 border rounded-md">
+                          <p className="font-medium text-neutral-900">{formatUserRole()}</p>
+                          
+                          {user?.role === "teacher" && userGrades.length > 0 && (
+                            <div className="mt-2">
+                              <p className="text-sm text-neutral-600 mb-2">Assigned Grade Levels:</p>
+                              <div className="flex flex-wrap gap-1">
+                                {userGrades.map((grade) => (
+                                  <Badge key={grade} variant="secondary" className="text-xs">
+                                    Grade {grade}
+                                  </Badge>
+                                ))}
+                              </div>
+                            </div>
+                          )}
+                          
+                          {user?.school && (
+                            <div className="mt-2">
+                              <p className="text-sm text-neutral-600">School: <span className="text-neutral-900">{user.school}</span></p>
+                            </div>
+                          )}
+                          
+                          {user?.department && (
+                            <div className="mt-1">
+                              <p className="text-sm text-neutral-600">Department: <span className="text-neutral-900">{user.department}</span></p>
+                            </div>
+                          )}
+                        </div>
+                        <p className="text-xs text-neutral-500">Role information is set during registration. Contact an administrator to modify your role or grade assignments.</p>
+                      </div>
                     </div>
                     <Button>Save Changes</Button>
                   </CardContent>
