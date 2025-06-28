@@ -21,11 +21,9 @@ export default function SettingsPage() {
   const [isEditingGrades, setIsEditingGrades] = useState(false);
   const [selectedGrades, setSelectedGrades] = useState<string[]>([]);
 
-  // Debug function to test if JavaScript is working
-  const testFunction = () => {
-    alert('JavaScript is working! selectedGrades: ' + JSON.stringify(selectedGrades));
-    console.log('Test function called, selectedGrades:', selectedGrades);
-  };
+
+
+
   const [isEditingProfile, setIsEditingProfile] = useState(false);
   const [editedName, setEditedName] = useState("");
   const [editedSchool, setEditedSchool] = useState("");
@@ -235,15 +233,7 @@ export default function SettingsPage() {
                               variant="outline"
                               size="sm"
                               onClick={() => {
-                                console.log('Edit grades button clicked, current state:', isEditingGrades);
-                                console.log('User grades:', userGrades);
-                                if (!isEditingGrades) {
-                                  // Initialize selected grades with current user grades when starting to edit
-                                  setSelectedGrades(userGrades);
-                                  console.log('Setting selectedGrades to:', userGrades);
-                                }
                                 setIsEditingGrades(!isEditingGrades);
-                                console.log('New editing state will be:', !isEditingGrades);
                               }}
                               className="text-xs"
                             >
@@ -271,15 +261,7 @@ export default function SettingsPage() {
                               
                               {isEditingGrades ? (
                                 <div className="space-y-3">
-                                  <div className="mb-2">
-                                    <p className="text-xs text-gray-500">Debug: selectedGrades = {JSON.stringify(selectedGrades)}</p>
-                                    <button 
-                                      onClick={testFunction}
-                                      className="text-xs bg-blue-100 px-2 py-1 rounded"
-                                    >
-                                      Test Alert
-                                    </button>
-                                  </div>
+
                                   <div className="grid grid-cols-4 gap-2">
                                     {GRADE_LEVELS.map((grade) => (
                                       <div key={grade} className="flex items-center space-x-2">
@@ -288,7 +270,6 @@ export default function SettingsPage() {
                                           id={`grade-${grade}`}
                                           checked={selectedGrades.includes(grade)}
                                           onChange={(e) => {
-                                            alert(`Clicked grade ${grade}, checked: ${e.target.checked}`);
                                             const isChecked = e.target.checked;
                                             setSelectedGrades(prev => {
                                               if (isChecked) {
