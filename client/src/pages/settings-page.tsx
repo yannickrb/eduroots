@@ -20,6 +20,12 @@ export default function SettingsPage() {
   const { toast } = useToast();
   const [isEditingGrades, setIsEditingGrades] = useState(false);
   const [selectedGrades, setSelectedGrades] = useState<string[]>([]);
+
+  // Debug function to test if JavaScript is working
+  const testFunction = () => {
+    alert('JavaScript is working! selectedGrades: ' + JSON.stringify(selectedGrades));
+    console.log('Test function called, selectedGrades:', selectedGrades);
+  };
   const [isEditingProfile, setIsEditingProfile] = useState(false);
   const [editedName, setEditedName] = useState("");
   const [editedSchool, setEditedSchool] = useState("");
@@ -268,14 +274,10 @@ export default function SettingsPage() {
                                   <div className="mb-2">
                                     <p className="text-xs text-gray-500">Debug: selectedGrades = {JSON.stringify(selectedGrades)}</p>
                                     <button 
-                                      onClick={() => {
-                                        console.log('Test button clicked! Current selectedGrades:', selectedGrades);
-                                        setSelectedGrades(['1', '2', '3']);
-                                        console.log('Set selectedGrades to 1,2,3');
-                                      }}
+                                      onClick={testFunction}
                                       className="text-xs bg-blue-100 px-2 py-1 rounded"
                                     >
-                                      Test Button
+                                      Test Alert
                                     </button>
                                   </div>
                                   <div className="grid grid-cols-4 gap-2">
