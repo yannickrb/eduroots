@@ -126,10 +126,10 @@ export function registerResourceRoutes(app: Express) {
         
         // Generate the document based on the requested format
         if (format === "pdf") {
-          const pdfBuffer = await generatePdfDocument(resource);
-          res.setHeader("Content-Type", "application/pdf");
-          res.setHeader("Content-Disposition", `attachment; filename="${encodeURIComponent(resource.title)}.pdf"`);
-          res.status(200).send(pdfBuffer);
+          const htmlBuffer = await generatePdfDocument(resource);
+          res.setHeader("Content-Type", "text/html");
+          res.setHeader("Content-Disposition", `attachment; filename="${encodeURIComponent(resource.title)}.html"`);
+          res.status(200).send(htmlBuffer);
         } else {
           const docxBuffer = await generateWordDocument(resource);
           res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.wordprocessingml.document");
@@ -171,10 +171,10 @@ export function registerResourceRoutes(app: Express) {
         
         // Generate the document based on the requested format
         if (format === "pdf") {
-          const pdfBuffer = await generatePdfDocument(resource);
-          res.setHeader("Content-Type", "application/pdf");
-          res.setHeader("Content-Disposition", `attachment; filename="${encodeURIComponent(resource.title)}.pdf"`);
-          res.status(200).send(pdfBuffer);
+          const htmlBuffer = await generatePdfDocument(resource);
+          res.setHeader("Content-Type", "text/html");
+          res.setHeader("Content-Disposition", `attachment; filename="${encodeURIComponent(resource.title)}.html"`);
+          res.status(200).send(htmlBuffer);
         } else {
           const docxBuffer = await generateWordDocument(resource);
           res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.wordprocessingml.document");
