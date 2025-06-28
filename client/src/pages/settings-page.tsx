@@ -23,7 +23,7 @@ export default function SettingsPage() {
   const [isEditingProfile, setIsEditingProfile] = useState(false);
   const [editedName, setEditedName] = useState("");
   const [editedSchool, setEditedSchool] = useState("");
-  const [editedDepartment, setEditedDepartment] = useState("");
+  const [editedSubject, setEditedSubject] = useState("");
 
   // Format user role with grades and subjects
   const formatUserRole = () => {
@@ -91,7 +91,7 @@ export default function SettingsPage() {
     if (user) {
       setEditedName(user.name || "");
       setEditedSchool(user.school || "");
-      setEditedDepartment(user.department || "");
+      setEditedSubject(user.department || "");
       setSelectedGrades(userGrades);
     }
   }, [user, userGrades]);
@@ -167,7 +167,7 @@ export default function SettingsPage() {
     updateProfileMutation.mutate({
       name: editedName,
       school: editedSchool || undefined,
-      department: editedDepartment || undefined,
+      department: editedSubject || undefined,
     });
   };
 
@@ -256,12 +256,18 @@ export default function SettingsPage() {
                               {isEditingGrades ? (
                                 <div className="space-y-3">
                                   <div className="grid grid-cols-4 gap-2">
-                                    {GRADE_LEVELS.map((grade: string) => (
+                                    {GRADE_LEVELS.map((grade) => (
                                       <div key={grade} className="flex items-center space-x-2">
                                         <Checkbox
                                           id={`grade-${grade}`}
                                           checked={selectedGrades.includes(grade)}
-                                          onCheckedChange={() => handleGradeToggle(grade)}
+                                          onCheckedChange={(checked) => {
+                                            if (checked) {
+                                              setSelectedGrades(prev => [...prev, grade]);
+                                            } else {
+                                              setSelectedGrades(prev => prev.filter(g => g !== grade));
+                                            }
+                                          }}
                                         />
                                         <Label htmlFor={`grade-${grade}`} className="text-sm">
                                           Grade {grade}
@@ -310,7 +316,7 @@ export default function SettingsPage() {
                           
                           {user?.department && (
                             <div className="mt-1">
-                              <p className="text-sm text-neutral-600">Department: <span className="text-neutral-900">{user.department}</span></p>
+                              <p className="text-sm text-neutral-600">Subject: <span className="text-neutral-900">{user.department}</span></p>
                             </div>
                           )}
                         </div>
@@ -334,11 +340,11 @@ export default function SettingsPage() {
                           />
                         </div>
                         <div className="space-y-2">
-                          <Label htmlFor="department">Department</Label>
+                          <Label htmlFor="subject">Subject</Label>
                           <Input 
-                            id="department" 
-                            value={isEditingProfile ? editedDepartment : (user?.department || '')}
-                            onChange={(e) => setEditedDepartment(e.target.value)}
+                            id="subject" 
+                            value={isEditingProfile ? editedSubject : (user?.department || '')}
+                            onChange={(e) => setEditedSubject(e.target.value)}
                             placeholder="e.g., Mathematics, English"
                             disabled={!isEditingProfile}
                             className={!isEditingProfile ? "bg-neutral-50" : ""}
@@ -377,7 +383,7 @@ export default function SettingsPage() {
                             setIsEditingProfile(false);
                             setEditedName(user?.name || "");
                             setEditedSchool(user?.school || "");
-                            setEditedDepartment(user?.department || "");
+                            setEditedSubject(user?.department || "");
                           }}
                         >
                           Cancel
@@ -441,14 +447,6 @@ export default function SettingsPage() {
                       <div className="space-y-0.5">
                         <Label>Auto-save Generated Resources</Label>
                         <p className="text-sm text-neutral-500">Automatically save resources when generated</p>
-                      </div>
-                      <Switch defaultChecked />
-                    </div>
-                    <Separator />
-                    <div className="flex items-center justify-between">
-                      <div className="space-y-0.5">
-                        <Label>High Quality Generation</Label>
-                        <p className="text-sm text-neutral-500">Use advanced AI models for better resource quality</p>
                       </div>
                       <Switch defaultChecked />
                     </div>
