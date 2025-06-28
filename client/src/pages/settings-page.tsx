@@ -96,9 +96,12 @@ export default function SettingsPage() {
       setEditedName(user.name || "");
       setEditedSchool(user.school || "");
       setEditedSubject(user.department || "");
-      setSelectedGrades(userGrades);
+      // Only set selectedGrades when user first loads, not on every userGrades change
+      if (selectedGrades.length === 0) {
+        setSelectedGrades(userGrades);
+      }
     }
-  }, [user, userGrades]);
+  }, [user]); // Remove userGrades from dependency array
 
   // Update profile mutation
   const updateProfileMutation = useMutation({
@@ -233,6 +236,10 @@ export default function SettingsPage() {
                               variant="outline"
                               size="sm"
                               onClick={() => {
+                                if (!isEditingGrades) {
+                                  // Initialize with current user grades when starting to edit
+                                  setSelectedGrades([...userGrades]);
+                                }
                                 setIsEditingGrades(!isEditingGrades);
                               }}
                               className="text-xs"
