@@ -1,117 +1,100 @@
 import { Resource } from "@shared/schema";
 import { Buffer } from "buffer";
 import { Document, Packer, Paragraph, HeadingLevel, TextRun } from "docx";
+import jsPDF from "jspdf";
 
-// Generate a PDF document from a resource (HTML-based fallback)
+// Generate a PDF document from a resource
 export async function generatePdfDocument(resource: Resource): Promise<Buffer> {
   try {
-    // Clean markdown formatting first
+    const doc = new jsPDF();
+    
+    // Set font
+    doc.setFont('helvetica');
+    
+    // Title
+    doc.setFontSize(18);
+    doc.setTextColor(30, 136, 229); // Blue color
+    const titleWidth = doc.getTextWidth(resource.title);
+    const pageWidth = doc.internal.pageSize.getWidth();
+    doc.text(resource.title, (pageWidth - titleWidth) / 2, 25);
+    
+    // Resource info
+    doc.setFontSize(10);
+    doc.setTextColor(0, 0, 0);
+    let yPos = 45;
+    
+    doc.text(`Grade: ${resource.grade}`, 20, yPos);
+    doc.text(`Subject: ${resource.subject.charAt(0).toUpperCase() + resource.subject.slice(1)}`, 100, yPos);
+    yPos += 8;
+    
+    doc.text(`Topic: ${resource.topic}`, 20, yPos);
+    doc.text(`Type: ${resource.type.charAt(0).toUpperCase() + resource.type.slice(1)}`, 100, yPos);
+    yPos += 8;
+    
+    doc.text(`Language: ${resource.language ? resource.language.charAt(0).toUpperCase() + resource.language.slice(1) : 'Not specified'}`, 20, yPos);
+    yPos += 15;
+    
+    // Content
+    doc.setFontSize(11);
+    
+    // Clean content but preserve basic formatting
     const cleanContent = resource.content
       .replace(/#{1,6}\s*/g, '')  // Remove markdown headers
-      .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')  // Convert bold markdown to HTML
-      .replace(/\*(.*?)\*/g, '<em>$1</em>')  // Convert italic markdown to HTML
-      .replace(/`(.*?)`/g, '<code>$1</code>')  // Convert inline code
       .replace(/^\s*[-*+]\s+/gm, '• ')  // Convert markdown lists to bullet points
       .replace(/^\s*\d+\.\s+/gm, '')  // Remove numbered list formatting
       .trim();
-
-    // Format content with proper line breaks and spacing
-    const formattedContent = cleanContent
-      .replace(/\n\n/g, '</p><p>')  // Double line breaks become paragraph breaks
-      .replace(/\n/g, '<br>')       // Single line breaks become <br> tags
-      .replace(/^\s*/, '<p>')       // Start with paragraph
-      .replace(/\s*$/, '</p>');     // End with paragraph
-
-    // Create HTML content with embedded CSS for better rendering
-    const htmlContent = `
-      <!DOCTYPE html>
-      <html>
-      <head>
-        <title>${resource.title}</title>
-        <meta charset="UTF-8">
-        <style>
-          @page { 
-            size: A4; 
-            margin: 25mm; 
+    
+    // Split content into lines that fit the page width
+    const maxWidth = 170; // Max width for text
+    const lines = doc.splitTextToSize(cleanContent, maxWidth);
+    
+    // Add content with proper line spacing
+    for (let i = 0; i < lines.length; i++) {
+      if (yPos > 260) { // Start new page if near bottom
+        doc.addPage();
+        yPos = 20;
+      }
+      
+      const line = lines[i];
+      
+      // Handle bold text (simple approach for **text**)
+      if (line.includes('**')) {
+        const parts = line.split(/(\*\*.*?\*\*)/);
+        let xPos = 20;
+        
+        for (const part of parts) {
+          if (part.startsWith('**') && part.endsWith('**')) {
+            doc.setFont('helvetica', 'bold');
+            const boldText = part.slice(2, -2);
+            doc.text(boldText, xPos, yPos);
+            xPos += doc.getTextWidth(boldText);
+          } else {
+            doc.setFont('helvetica', 'normal');
+            doc.text(part, xPos, yPos);
+            xPos += doc.getTextWidth(part);
           }
-          body { 
-            font-family: 'Times New Roman', serif; 
-            line-height: 1.8;
-            color: #000;
-            margin: 0;
-            padding: 0;
-            font-size: 12pt;
-          }
-          h1 { 
-            color: #1E88E5; 
-            border-bottom: 2px solid #1E88E5;
-            padding-bottom: 10px;
-            margin-bottom: 25px;
-            font-size: 20pt;
-            font-weight: bold;
-            text-align: center;
-          }
-          .info { 
-            background: #f9f9f9; 
-            padding: 15px; 
-            border-radius: 5px; 
-            margin-bottom: 25px; 
-            border: 1px solid #ddd;
-          }
-          .info-grid {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 10px;
-            margin-bottom: 10px;
-          }
-          .info-item {
-            font-size: 11pt;
-            margin-bottom: 8px;
-          }
-          .info-label {
-            font-weight: bold;
-            color: #333;
-          }
-          .content { 
-            font-size: 12pt;
-            line-height: 1.8;
-            margin: 25px 0;
-          }
-          .content p {
-            margin: 15px 0;
-          }
-          .footer {
-            margin-top: 30px;
-            padding-top: 15px;
-            border-top: 1px solid #ccc;
-            font-size: 10pt;
-            color: #666;
-            text-align: center;
-          }
-        </style>
-      </head>
-      <body>
-        <h1>${resource.title}</h1>
-        <div class="info">
-          <div class="info-grid">
-            <div class="info-item"><span class="info-label">Grade:</span> ${resource.grade}</div>
-            <div class="info-item"><span class="info-label">Subject:</span> ${resource.subject.charAt(0).toUpperCase() + resource.subject.slice(1)}</div>
-            <div class="info-item"><span class="info-label">Topic:</span> ${resource.topic}</div>
-            <div class="info-item"><span class="info-label">Type:</span> ${resource.type.charAt(0).toUpperCase() + resource.type.slice(1)}</div>
-          </div>
-          <div class="info-item"><span class="info-label">Language:</span> ${resource.language ? resource.language.charAt(0).toUpperCase() + resource.language.slice(1) : 'Not specified'}</div>
-        </div>
-        <div class="content">${formattedContent}</div>
-        <div class="footer">
-          Generated by EduRoots on ${new Date().toLocaleDateString()}
-        </div>
-      </body>
-      </html>
-    `;
-
-    // Return as HTML for now since Puppeteer requires system dependencies
-    // Users can save as HTML and print to PDF from their browser
-    return Buffer.from(htmlContent, 'utf-8');
+        }
+      } else {
+        doc.setFont('helvetica', 'normal');
+        doc.text(line, 20, yPos);
+      }
+      
+      yPos += 6; // Line spacing
+    }
+    
+    // Footer
+    yPos += 10;
+    if (yPos > 260) {
+      doc.addPage();
+      yPos = 20;
+    }
+    doc.setFontSize(9);
+    doc.setTextColor(128, 128, 128);
+    doc.text(`Generated by EduRoots on ${new Date().toLocaleDateString()}`, 20, yPos);
+    
+    // Return PDF buffer
+    const pdfBuffer = Buffer.from(doc.output('arraybuffer'));
+    return pdfBuffer;
   } catch (error) {
     console.error('PDF generation error:', error);
     throw new Error('Failed to generate PDF document');
@@ -121,21 +104,37 @@ export async function generatePdfDocument(resource: Resource): Promise<Buffer> {
 // Generate a Word document from a resource
 export async function generateWordDocument(resource: Resource): Promise<Buffer> {
   try {
-    // Clean markdown formatting and split content into paragraphs
-    const cleanContent = resource.content
-      .replace(/#{1,6}\s*/g, '')  // Remove markdown headers (# ## ### etc)
-      .replace(/\*\*(.*?)\*\*/g, '$1')  // Remove bold markdown
-      .replace(/\*(.*?)\*/g, '$1')  // Remove italic markdown
-      .replace(/`(.*?)`/g, '$1')  // Remove inline code
-      .replace(/```[\s\S]*?```/g, '')  // Remove code blocks
-      .replace(/^\s*[-*+]\s+/gm, '• ')  // Convert markdown lists to bullet points
-      .replace(/^\s*\d+\.\s+/gm, '')  // Remove numbered list formatting
-      .trim();
-
-    const contentParagraphs = cleanContent
-      .split('\n\n')  // Split on double line breaks for paragraphs
-      .filter(para => para.trim().length > 0)  // Remove empty paragraphs
-      .map(para => para.trim());  // Clean up whitespace
+    // Helper function to parse text with markdown formatting
+    function parseTextWithFormatting(text: string): TextRun[] {
+      const runs: TextRun[] = [];
+      const parts = text.split(/(\*\*.*?\*\*|\*.*?\*)/);
+      
+      for (const part of parts) {
+        if (part.startsWith('**') && part.endsWith('**')) {
+          // Bold text
+          runs.push(new TextRun({
+            text: part.slice(2, -2),
+            bold: true,
+            size: 24
+          }));
+        } else if (part.startsWith('*') && part.endsWith('*')) {
+          // Italic text
+          runs.push(new TextRun({
+            text: part.slice(1, -1),
+            italics: true,
+            size: 24
+          }));
+        } else if (part.trim()) {
+          // Regular text
+          runs.push(new TextRun({
+            text: part,
+            size: 24
+          }));
+        }
+      }
+      
+      return runs.length > 0 ? runs : [new TextRun({ text: text, size: 24 })];
+    }
 
     // Build the document children array
     const documentChildren = [
@@ -153,7 +152,7 @@ export async function generateWordDocument(resource: Resource): Promise<Buffer> 
         spacing: { after: 400 }
       }),
       
-      // Resource info table-like format
+      // Resource info
       new Paragraph({
         children: [
           new TextRun({
@@ -224,22 +223,45 @@ export async function generateWordDocument(resource: Resource): Promise<Buffer> 
       })
     ];
 
-    // Add content paragraphs with proper spacing
+    // Process content with formatting preservation
+    const contentParagraphs = resource.content
+      .replace(/#{1,6}\s*/g, '')  // Remove markdown headers
+      .split('\n\n')
+      .filter(para => para.trim().length > 0)
+      .map(para => para.trim());
+
+    // Add content paragraphs with proper spacing and formatting
     contentParagraphs.forEach((paragraph, index) => {
-      documentChildren.push(
-        new Paragraph({
-          children: [
-            new TextRun({
-              text: paragraph,
-              size: 24
-            })
-          ],
-          spacing: { 
-            after: index < contentParagraphs.length - 1 ? 300 : 200,
-            line: 360  // 1.5 line spacing
-          }
-        })
-      );
+      // Handle bullet points
+      if (paragraph.match(/^\s*[-*+]\s+/)) {
+        const bulletText = paragraph.replace(/^\s*[-*+]\s+/, '');
+        documentChildren.push(
+          new Paragraph({
+            children: [
+              new TextRun({
+                text: "• ",
+                size: 24
+              }),
+              ...parseTextWithFormatting(bulletText)
+            ],
+            spacing: { 
+              after: index < contentParagraphs.length - 1 ? 200 : 150,
+              line: 360
+            }
+          })
+        );
+      } else {
+        // Regular paragraph
+        documentChildren.push(
+          new Paragraph({
+            children: parseTextWithFormatting(paragraph),
+            spacing: { 
+              after: index < contentParagraphs.length - 1 ? 300 : 200,
+              line: 360  // 1.5 line spacing
+            }
+          })
+        );
+      }
     });
 
     // Add footer
