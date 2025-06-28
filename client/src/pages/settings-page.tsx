@@ -264,12 +264,13 @@ export default function SettingsPage() {
                                   <div className="grid grid-cols-4 gap-2">
                                     {GRADE_LEVELS.map((grade) => (
                                       <div key={grade} className="flex items-center space-x-2">
-                                        <Checkbox
+                                        <input
+                                          type="checkbox"
                                           id={`grade-${grade}`}
                                           checked={selectedGrades.includes(grade)}
-                                          onCheckedChange={(checked) => {
-                                            console.log('Grade toggle:', grade, 'checked:', checked, 'current selectedGrades:', selectedGrades);
-                                            if (checked) {
+                                          onChange={(e) => {
+                                            console.log('Grade toggle:', grade, 'checked:', e.target.checked, 'current selectedGrades:', selectedGrades);
+                                            if (e.target.checked) {
                                               setSelectedGrades(prev => {
                                                 const newGrades = [...prev, grade];
                                                 console.log('Adding grade, new selectedGrades:', newGrades);
@@ -283,8 +284,9 @@ export default function SettingsPage() {
                                               });
                                             }
                                           }}
+                                          className="h-4 w-4 text-primary bg-white border-gray-300 rounded focus:ring-primary focus:ring-2"
                                         />
-                                        <Label htmlFor={`grade-${grade}`} className="text-sm">
+                                        <Label htmlFor={`grade-${grade}`} className="text-sm cursor-pointer">
                                           Grade {grade}
                                         </Label>
                                       </div>
