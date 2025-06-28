@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
+import ReactMarkdown from "react-markdown";
 
 type Message = {
   role: "user" | "assistant";
@@ -162,7 +163,13 @@ export default function AssistantPage() {
                               ? "bg-primary-light text-neutral-800" 
                               : "bg-white border border-neutral-200 text-neutral-800"}
                           `}>
-                            <p className="whitespace-pre-wrap">{message.content}</p>
+                            {message.role === "assistant" ? (
+                              <div className="prose prose-sm max-w-none">
+                                <ReactMarkdown>{message.content}</ReactMarkdown>
+                              </div>
+                            ) : (
+                              <p className="whitespace-pre-wrap">{message.content}</p>
+                            )}
                             <div className="mt-1 text-right">
                               <span className="text-xs text-neutral-500">
                                 {new Date(message.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
