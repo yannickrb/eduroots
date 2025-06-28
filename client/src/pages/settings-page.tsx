@@ -288,26 +288,21 @@ export default function SettingsPage() {
                                           id={`grade-${grade}`}
                                           checked={selectedGrades.includes(grade)}
                                           onChange={(e) => {
-                                            console.log('Grade toggle:', grade, 'checked:', e.target.checked, 'current selectedGrades:', selectedGrades);
-                                            if (e.target.checked) {
-                                              setSelectedGrades(prev => {
-                                                const newGrades = [...prev, grade];
-                                                console.log('Adding grade, new selectedGrades:', newGrades);
-                                                return newGrades;
-                                              });
-                                            } else {
-                                              setSelectedGrades(prev => {
-                                                const newGrades = prev.filter(g => g !== grade);
-                                                console.log('Removing grade, new selectedGrades:', newGrades);
-                                                return newGrades;
-                                              });
-                                            }
+                                            alert(`Clicked grade ${grade}, checked: ${e.target.checked}`);
+                                            const isChecked = e.target.checked;
+                                            setSelectedGrades(prev => {
+                                              if (isChecked) {
+                                                return [...prev, grade];
+                                              } else {
+                                                return prev.filter(g => g !== grade);
+                                              }
+                                            });
                                           }}
                                           className="h-4 w-4 text-primary bg-white border-gray-300 rounded focus:ring-primary focus:ring-2"
                                         />
-                                        <Label htmlFor={`grade-${grade}`} className="text-sm cursor-pointer">
+                                        <label htmlFor={`grade-${grade}`} className="text-sm cursor-pointer">
                                           Grade {grade}
-                                        </Label>
+                                        </label>
                                       </div>
                                     ))}
                                   </div>
