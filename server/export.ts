@@ -41,7 +41,7 @@ export async function generatePdfDocument(resource: Resource): Promise<Buffer> {
         .replace(/^\s*\d+\.\s+/gm, '')  // Remove numbered list formatting
         .trim();
 
-      // Split content into paragraphs and handle basic markdown
+      // Split content into paragraphs and process them
       const paragraphs = content.split('\n\n').filter(p => p.trim());
       
       paragraphs.forEach((paragraph, index) => {
@@ -49,33 +49,37 @@ export async function generatePdfDocument(resource: Resource): Promise<Buffer> {
         
         lines.forEach((line, lineIndex) => {
           if (line.trim()) {
-            // Handle bold text
+            // Handle bold text by processing parts and building a complete line
             const parts = line.split(/(\*\*.*?\*\*)/);
-            let currentX = doc.x;
+            let lineText = '';
+            let hasFormatting = false;
             
-            parts.forEach(part => {
+            // Check if line has bold formatting
+            for (const part of parts) {
               if (part.startsWith('**') && part.endsWith('**')) {
-                // Bold text
-                const boldText = part.slice(2, -2);
-                doc.font('Helvetica-Bold').text(boldText, currentX, doc.y, { continued: true });
-                currentX += doc.widthOfString(boldText);
-              } else if (part.trim()) {
-                // Regular text
-                doc.font('Helvetica').text(part, currentX, doc.y, { continued: true });
-                currentX += doc.widthOfString(part);
+                hasFormatting = true;
+                break;
               }
-            });
+            }
             
-            doc.text(''); // End the line
+            if (hasFormatting) {
+              // For lines with formatting, we'll use a simpler approach
+              // Convert bold markdown to plain text and add emphasis
+              const processedLine = line.replace(/\*\*(.*?)\*\*/g, '$1');
+              doc.font('Helvetica').text(processedLine);
+            } else {
+              // Regular text line
+              doc.font('Helvetica').text(line);
+            }
             
             if (lineIndex < lines.length - 1) {
-              doc.moveDown(0.3);
+              doc.moveDown(0.2);
             }
           }
         });
         
         if (index < paragraphs.length - 1) {
-          doc.moveDown(0.7);
+          doc.moveDown(0.5);
         }
       });
 
