@@ -44,9 +44,18 @@ function createRateLimitData(windowMs: number): RateLimitData {
   };
 }
 
+// POC: Track total user count limit
+const MAX_USERS = 100;
+let totalUserCount = 0;
+
 // Helper function to get or create user limits
 function getUserLimits(userId: number): UserLimits {
   if (!rateLimitStore.has(userId)) {
+    // POC: Check if we've reached the user limit
+    if (totalUserCount >= MAX_USERS) {
+      throw new Error(`POC user limit reached: Maximum ${MAX_USERS} users allowed`);
+    }
+    
     rateLimitStore.set(userId, {
       contentGeneration: {
         minute: createRateLimitData(60 * 1000), // 1 minute
@@ -59,6 +68,7 @@ function getUserLimits(userId: number): UserLimits {
         day: createRateLimitData(24 * 60 * 60 * 1000)
       }
     });
+    totalUserCount++;
   }
   return rateLimitStore.get(userId)!;
 }
@@ -94,71 +104,79 @@ export function contentGenerationRateLimit(req: Request, res: Response, next: Ne
   }
   
   const userId = req.user.id;
-  const userLimits = getUserLimits(userId);
-  const limits = RATE_LIMITS.CONTENT_GENERATION;
   
-  // Check minute limit
-  const minuteCheck = checkRateLimit(
-    userLimits.contentGeneration.minute,
-    limits.PER_MINUTE,
-    60 * 1000
-  );
+  try {
+    const userLimits = getUserLimits(userId);
+    const limits = RATE_LIMITS.CONTENT_GENERATION;
   
-  if (!minuteCheck.allowed) {
-    return res.status(429).json({
-      error: "Rate limit exceeded",
-      message: `You can only generate ${limits.PER_MINUTE} resources per minute. Please wait and try again.`,
-      resetTime: minuteCheck.resetTime,
-      type: "content_generation"
+    // Check minute limit
+    const minuteCheck = checkRateLimit(
+      userLimits.contentGeneration.minute,
+      limits.PER_MINUTE,
+      60 * 1000
+    );
+    
+    if (!minuteCheck.allowed) {
+      return res.status(429).json({
+        error: "Rate limit exceeded",
+        message: `You can only generate ${limits.PER_MINUTE} resources per minute. Please wait and try again.`,
+        resetTime: minuteCheck.resetTime,
+        type: "content_generation"
+      });
+    }
+    
+    // Check hour limit
+    const hourCheck = checkRateLimit(
+      userLimits.contentGeneration.hour,
+      limits.PER_HOUR,
+      60 * 60 * 1000
+    );
+    
+    if (!hourCheck.allowed) {
+      return res.status(429).json({
+        error: "Rate limit exceeded",
+        message: `You can only generate ${limits.PER_HOUR} resources per hour. Please wait and try again.`,
+        resetTime: hourCheck.resetTime,
+        type: "content_generation"
+      });
+    }
+    
+    // Check day limit
+    const dayCheck = checkRateLimit(
+      userLimits.contentGeneration.day,
+      limits.PER_DAY,
+      24 * 60 * 60 * 1000
+    );
+    
+    if (!dayCheck.allowed) {
+      return res.status(429).json({
+        error: "Rate limit exceeded",
+        message: `You can only generate ${limits.PER_DAY} resources per day. Your limit will reset tomorrow.`,
+        resetTime: dayCheck.resetTime,
+        type: "content_generation"
+      });
+    }
+
+    // Add rate limit headers
+    res.set({
+      'X-RateLimit-Limit-Minute': limits.PER_MINUTE.toString(),
+      'X-RateLimit-Remaining-Minute': (limits.PER_MINUTE - userLimits.contentGeneration.minute.count).toString(),
+      'X-RateLimit-Reset-Minute': Math.ceil(userLimits.contentGeneration.minute.resetTime / 1000).toString(),
+      'X-RateLimit-Limit-Hour': limits.PER_HOUR.toString(),
+      'X-RateLimit-Remaining-Hour': (limits.PER_HOUR - userLimits.contentGeneration.hour.count).toString(),
+      'X-RateLimit-Reset-Hour': Math.ceil(userLimits.contentGeneration.hour.resetTime / 1000).toString(),
+      'X-RateLimit-Limit-Day': limits.PER_DAY.toString(),
+      'X-RateLimit-Remaining-Day': (limits.PER_DAY - userLimits.contentGeneration.day.count).toString(),
+      'X-RateLimit-Reset-Day': Math.ceil(userLimits.contentGeneration.day.resetTime / 1000).toString()
+    });
+    
+    next();
+  } catch (error) {
+    return res.status(503).json({
+      error: "Service unavailable",
+      message: error instanceof Error ? error.message : "Unknown error occurred"
     });
   }
-  
-  // Check hour limit
-  const hourCheck = checkRateLimit(
-    userLimits.contentGeneration.hour,
-    limits.PER_HOUR,
-    60 * 60 * 1000
-  );
-  
-  if (!hourCheck.allowed) {
-    return res.status(429).json({
-      error: "Rate limit exceeded",
-      message: `You can only generate ${limits.PER_HOUR} resources per hour. Please wait and try again.`,
-      resetTime: hourCheck.resetTime,
-      type: "content_generation"
-    });
-  }
-  
-  // Check day limit
-  const dayCheck = checkRateLimit(
-    userLimits.contentGeneration.day,
-    limits.PER_DAY,
-    24 * 60 * 60 * 1000
-  );
-  
-  if (!dayCheck.allowed) {
-    return res.status(429).json({
-      error: "Rate limit exceeded",
-      message: `You can only generate ${limits.PER_DAY} resources per day. Your limit will reset tomorrow.`,
-      resetTime: dayCheck.resetTime,
-      type: "content_generation"
-    });
-  }
-  
-  // Add rate limit headers
-  res.set({
-    'X-RateLimit-Limit-Minute': limits.PER_MINUTE.toString(),
-    'X-RateLimit-Remaining-Minute': (limits.PER_MINUTE - userLimits.contentGeneration.minute.count).toString(),
-    'X-RateLimit-Reset-Minute': Math.ceil(userLimits.contentGeneration.minute.resetTime / 1000).toString(),
-    'X-RateLimit-Limit-Hour': limits.PER_HOUR.toString(),
-    'X-RateLimit-Remaining-Hour': (limits.PER_HOUR - userLimits.contentGeneration.hour.count).toString(),
-    'X-RateLimit-Reset-Hour': Math.ceil(userLimits.contentGeneration.hour.resetTime / 1000).toString(),
-    'X-RateLimit-Limit-Day': limits.PER_DAY.toString(),
-    'X-RateLimit-Remaining-Day': (limits.PER_DAY - userLimits.contentGeneration.day.count).toString(),
-    'X-RateLimit-Reset-Day': Math.ceil(userLimits.contentGeneration.day.resetTime / 1000).toString()
-  });
-  
-  next();
 }
 
 // Chatbot rate limiter middleware

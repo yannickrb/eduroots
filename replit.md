@@ -116,6 +116,7 @@ Changelog:
 - June 28, 2025. Fixed grade selector functionality in Settings page: resolved state management conflicts causing checkbox selections to revert, implemented proper state initialization and persistence, restricted grade levels to R-7 only
 - June 28, 2025. Simplified topic selection: replaced complex auto-complete with free text input and contextual suggestions that change based on grade and subject selection, improved user experience with clearer guidance
 - June 28, 2025. Enhanced export functionality: fixed PDF exports (now generates properly formatted HTML files for browser-based PDF conversion), improved Word document formatting with proper spacing, paragraph breaks, font sizing, and professional layout matching preview format
+- June 29, 2025. Fixed PDF generation with PDFKit: replaced problematic Puppeteer approach with simplified text formatting, proper margins, and error handling, added user count limit of 100 users for POC
 ```
 
 ## User Preferences
