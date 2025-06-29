@@ -1,9 +1,11 @@
 import { Resource } from "@shared/schema";
 import { Buffer } from "buffer";
 import { Document, Packer, Paragraph, HeadingLevel, TextRun } from "docx";
+import puppeteer from "puppeteer";
 
-// Generate a PDF document from a resource (HTML-based fallback since jsPDF has import issues)
+// Generate a PDF document from a resource using Puppeteer
 export async function generatePdfDocument(resource: Resource): Promise<Buffer> {
+  let browser;
   try {
     // Clean markdown formatting first
     const cleanContent = resource.content
@@ -39,7 +41,7 @@ export async function generatePdfDocument(resource: Resource): Promise<Buffer> {
             line-height: 1.8;
             color: #000;
             margin: 0;
-            padding: 0;
+            padding: 20px;
             font-size: 12pt;
           }
           h1 { 
@@ -109,9 +111,32 @@ export async function generatePdfDocument(resource: Resource): Promise<Buffer> {
       </html>
     `;
 
-    // Return as HTML for now - users can save as HTML and print to PDF from their browser
-    return Buffer.from(htmlContent, 'utf-8');
+    // Launch Puppeteer and generate PDF
+    browser = await puppeteer.launch({
+      headless: true,
+      args: ['--no-sandbox', '--disable-setuid-sandbox']
+    });
+    
+    const page = await browser.newPage();
+    await page.setContent(htmlContent, { waitUntil: 'networkidle0' });
+    
+    const pdfBuffer = await page.pdf({
+      format: 'A4',
+      margin: {
+        top: '25mm',
+        right: '25mm',
+        bottom: '25mm',
+        left: '25mm'
+      },
+      printBackground: true
+    });
+
+    await browser.close();
+    return Buffer.from(pdfBuffer);
   } catch (error) {
+    if (browser) {
+      await browser.close();
+    }
     console.error('PDF generation error:', error);
     throw new Error('Failed to generate PDF document');
   }
