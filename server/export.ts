@@ -27,17 +27,14 @@ export async function generatePdfDocument(resource: Resource): Promise<Buffer> {
       
       doc.moveDown(1);
 
-      // Resource info
+      // Resource info - use simple left-aligned layout
       doc.fontSize(12)
-         .fillColor('black')
-         .text(`Grade: ${resource.grade}`, 50, doc.y)
-         .text(`Subject: ${resource.subject.charAt(0).toUpperCase() + resource.subject.slice(1)}`, 250, doc.y - 15);
+         .fillColor('black');
       
-      doc.moveDown(0.5);
-      doc.text(`Topic: ${resource.topic}`, 50, doc.y)
-         .text(`Type: ${resource.type.charAt(0).toUpperCase() + resource.type.slice(1)}`, 250, doc.y - 15);
-      
-      doc.moveDown(0.5);
+      doc.text(`Grade: ${resource.grade}`);
+      doc.text(`Subject: ${resource.subject.charAt(0).toUpperCase() + resource.subject.slice(1)}`);
+      doc.text(`Topic: ${resource.topic}`);
+      doc.text(`Type: ${resource.type.charAt(0).toUpperCase() + resource.type.slice(1)}`);
       doc.text(`Language: ${resource.language ? resource.language.charAt(0).toUpperCase() + resource.language.slice(1) : 'Not specified'}`);
       
       doc.moveDown(1.5);
@@ -54,15 +51,21 @@ export async function generatePdfDocument(resource: Resource): Promise<Buffer> {
         .replace(/^\s*[-*+]\s+/gm, '• ')  // Convert markdown lists to bullet points
         .trim();
 
-      // Add content with proper line spacing
+      // Add content with proper text wrapping and margins
+      const pageWidth = doc.page.width - 100; // Account for left and right margins
       const lines = content.split('\n').filter(line => line.trim());
       
       for (let i = 0; i < lines.length; i++) {
         const line = lines[i].trim();
         if (line) {
-          doc.text(line, { width: 500, align: 'left' });
+          // Use proper text wrapping with page width constraint
+          doc.text(line, 50, doc.y, { 
+            width: pageWidth, 
+            align: 'left',
+            lineGap: 2
+          });
           if (i < lines.length - 1) {
-            doc.moveDown(0.3);
+            doc.moveDown(0.2);
           }
         }
       }
